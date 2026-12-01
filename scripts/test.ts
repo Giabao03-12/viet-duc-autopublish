@@ -252,7 +252,7 @@ async function main() {
         if (mode === "limit") return reply({ createPost: { __typename: "LimitReachedError", message: "queue full" } });
         return reply({ createPost: { __typename: "PostActionSuccess", post: { id: "b" + sent.length } } });
       }) as typeof fetch;
-      const mkp = (id: string): any => ({ id, slot: "0615", kind: "video", status: "scheduled", dryRun: false, date: "2030-01-01", publishAt: "2030-01-01T00:00:00.000Z", videoId: id, driveFileId: "drv", title: "Tiêu đề", caption: "Nội dung", topicLabel: id });
+      const mkp = (id: string, slot = "1130"): any => ({ id, slot, kind: "video", status: "scheduled", dryRun: false, date: "2030-01-01", publishAt: "2030-01-01T00:00:00.000Z", videoId: id, driveFileId: "drv", title: "Tiêu đề", caption: "Nội dung", topicLabel: id });
       try {
         t("Buffer: chưa có khoá thì không gửi gì", (await syncCrossPosts([mkp("n0")])).length === 0 && sent.length === 0);
         process.env.BUFFER_API_KEY = "test-key";
@@ -269,6 +269,9 @@ async function main() {
         await syncCrossPosts([mkp("d1"), mkp("d2"), { ...mkp("d3"), date: "2030-01-02", publishAt: "2030-01-02T00:00:00.000Z" }]); mode = "ok";
         const dd = sent.slice(nq).map((x) => x.variables.input.dueAt.slice(0, 10)).join(",");
         t("Buffer: hết lượt một ngày vẫn hẹn tiếp ngày sau", dd === "2030-01-01,2030-01-01,2030-01-02,2030-01-02", dd);
+        const ny = sent.length; await syncCrossPosts([mkp("s1", "1730"), mkp("s2", "1930")]);
+        const got = sent.slice(ny).map((x) => x.variables.input.channelId).join(",");
+        t("Buffer: YouTube chỉ khung 11:30/19:30, TikTok mọi khung", got === "tt,yt,tt", got);
         const nd = sent.length; await removeCrossPosts("b1", "b1");
         t("Buffer: huỷ video thì xoá cả 2 bài đã hẹn", sent.slice(nd).filter((x) => x.query.includes("deletePost")).length === 2);
       } finally {

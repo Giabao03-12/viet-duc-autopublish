@@ -24,6 +24,10 @@ type Rec = { state: "pending" | "queued" | "unknown"; postId?: string; dueAt: st
 export const bufferConfigured = () => !!env("BUFFER_API_KEY");
 const recKey = (videoId: string, s: Service) => `buf:${videoId}:${s}`;
 
+/** Buffer gói miễn phí chỉ cho 2 bài YouTube/24 giờ -> chủ page chọn khung 11:30 và 19:30 (01/12/2026). TikTok đăng mọi khung. */
+const youtubeSlots = () => (env("BUFFER_YOUTUBE_SLOTS") || "1130,1930").split(",").map((x) => x.trim());
+const wants = (p: Post, s: Service) => s !== "youtube" || youtubeSlots().includes(p.slot);
+
 /** Lỗi mà Buffer trả lời rõ ràng (chắc chắn KHÔNG tạo bài). Lỗi khác = không rõ kết quả. */
 class Rejected extends Error {}
 
@@ -111,7 +115,7 @@ export async function syncCrossPosts(posts: Post[], now: Date = new Date()): Pro
   try {
     const store = getStore();
     const todo: { p: Post; s: Service }[] = [];
-    for (const p of due) for (const s of SERVICES) if (!(await store.get(recKey(p.videoId!, s)))) todo.push({ p, s });
+    for (const p of due) for (const s of SERVICES) if (wants(p, s) && !(await store.get(recKey(p.videoId!, s)))) todo.push({ p, s });
     if (!todo.length) return [`Buffer: ${due.length} video sắp đăng đã hẹn đủ`];
     const { channels, problems } = await listChannels();
     out.push(...problems.map((x) => `Buffer: ${x}`));

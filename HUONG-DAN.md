@@ -87,4 +87,6 @@ Bản giả lập chỉ để thử quy trình – văn phong thật chỉ có k
 4. Dashboard: bấm "1. Kiểm tra kết nối & cấu hình" – dòng Buffer phải hiện đủ youtube và tiktok.
 5. Bấm "Lên lịch video ngay": video đã hẹn trên Facebook được hẹn cùng giờ trên Buffer.
 
+YouTube chỉ đăng khung 11:30 và 19:30 (gói miễn phí giới hạn 2 bài/24 giờ); đổi bằng `BUFFER_YOUTUBE_SLOTS`, ví dụ `0915,1930`. TikTok đăng mọi khung.
+
 Nhiều kênh cùng loại: đặt thêm `BUFFER_CHANNEL_IDS` (mã kênh, cách nhau dấu phẩy). Bỏ `BUFFER_API_KEY` để tắt.
