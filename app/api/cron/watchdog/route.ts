@@ -4,7 +4,7 @@ import { watchdog } from "@/lib/pipeline";
 import { notify } from "@/lib/notify";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+export const maxDuration = 300; // lấp lịch nhiều video + đẩy sang Buffer cần thời gian
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
