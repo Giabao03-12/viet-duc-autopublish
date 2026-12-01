@@ -296,6 +296,18 @@ async function main() {
     t("Caption vi phạm bị chặn; video hợp lệ kế tiếp được đăng", d.status === "scheduled" && d.post?.videoId === "v2", JSON.stringify([d.status, d.reason]));
     const { getVideoState } = await import("../lib/videos");
     t("Video vi phạm được đánh dấu 'blocked'", (await getVideoState("v1"))?.status === "blocked");
+    {
+      const { fillVideoSlots } = await import("../lib/pipeline");
+      const { getStore } = await import("../lib/store");
+      setVideoQueueForTest([mkv(8, "2026-10-27T01:00:00Z"), mkv(9, "2026-10-27T02:00:00Z")]);
+      const F = new Date("2031-03-01T10:00:00Z"); // 17:00 VN
+      await getStore().set("slot:2031-03-01:1930", "luot-bi-ngat"); // khoá bỏ dở, không có bài
+      await getStore().set("slot:2031-03-01:2115", "luot-dang-chay");
+      await getStore().set("lockat:luot-dang-chay", F.getTime() - 60000); // mới bắt đầu 1 phút
+      const out = (await fillVideoSlots(F)).join(" | ");
+      t("Khoá bị bỏ dở được mở và xếp lại video", /1930 2031-03-01: lượt trước bị ngắt/.test(out) && /1930 2031-03-01: scheduled/.test(out), out);
+      t("Lượt đang chạy thì không bị mở khoá", /2115 2031-03-01: đã có video/.test(out), out);
+    }
     setVideoQueueForTest(null);
   }
 

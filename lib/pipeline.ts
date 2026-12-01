@@ -296,6 +296,7 @@ async function prepareVideoSlot(a: VideoSlotArgs): Promise<PrepareResult> {
     await log("info", "prepare", `[${slot}] ${date} đã được chuẩn bị – bỏ qua (chống trùng)`);
     return { status: "duplicate", reason: "Khung giờ này đã có bài" };
   }
+  if (!dryRun) await getStore().setnx(`lockat:${postId}`, at0.getTime(), 4 * 86400); // để nhận ra khoá bị bỏ dở
 
   const queue = await pendingVideos();
   if (!queue.length) {
@@ -463,11 +464,39 @@ export async function resetVideoSchedule(): Promise<string[]> {
 }
 
 // ───────────────────────── Watchdog: đối soát, token, cảnh báo ─────────────────────────
+const FILL_BUDGET_MS = 180_000;
+const ABANDONED_AFTER_MS = 6 * 60000; // dài hơn thời gian chạy tối đa của máy chủ (300 giây)
+
+/**
+ * Khoá khung giờ còn đó nhưng không có bài nào được lưu = lượt chuẩn bị bị máy chủ cắt ngang.
+ * Chỉ mở khoá khi đã quá thời gian chạy tối đa VÀ Facebook không có bài nào đang hẹn đúng giờ đó (tránh đăng trùng).
+ */
+async function releaseAbandonedLock(lockKey: string, postId: string, ch: ChannelId, when: Date, at: Date): Promise<boolean> {
+  if (await getPost(postId)) return false;
+  const started = await getStore().get<number>(`lockat:${postId}`);
+  if (started && at.getTime() - started < ABANDONED_AFTER_MS) return false;
+  try {
+    const list = await meta.inChannel(ch, () => meta.listScheduled());
+    const ms = (v: number | string | undefined) => (v === undefined ? NaN : /^\d+$/.test(String(v)) ? Number(v) * 1000 : Date.parse(String(v)));
+    if (list.some((x) => Math.abs(ms(x.scheduled_publish_time) - when.getTime()) < 60000)) {
+      await notify("warn", "Facebook có bài hẹn mà hệ thống chưa ghi nhận", `Khung ${when.toISOString()}: lượt chuẩn bị bị ngắt sau khi đã gửi lên Facebook. Kiểm tra trong Meta Business Suite.`, `orphan:${lockKey}`);
+      return false;
+    }
+  } catch (e) {
+    await log("warn", "prepare", `Không kiểm tra được lịch Facebook cho ${lockKey}: ${(e as Error).message}`);
+    return false;
+  }
+  await getStore().del(lockKey);
+  await log("warn", "prepare", `Mở khoá bị bỏ dở ${lockKey}`);
+  return true;
+}
+
 /**
  * Lấp lịch video: với mỗi khung video SẮP TỚI (trong 24h) chưa có lượt chuẩn bị, lấy video chưa lên lịch kế tiếp trong hàng chờ
  * (đúng thứ tự tải lên) và hẹn giờ. Duyệt theo thứ tự thời gian nên video cũ nhất vào khung gần nhất. Khung đã có video thì bỏ qua.
  */
 export async function fillVideoSlots(at: Date = new Date()): Promise<string[]> {
+  const startedAt = Date.now();
   const out: string[] = [];
   const settings = await getSettings();
   if (!settings.autoEnabled) return ["Chế độ tự động đang TẮT"];
@@ -475,9 +504,16 @@ export async function fillVideoSlots(at: Date = new Date()): Promise<string[]> {
     .map((s) => ({ s, ...nextSlotInstant(at, s) }))
     .sort((a, b) => a.at.getTime() - b.at.getTime());
   for (const { s, date, at: when } of slots) {
-    if (await getStore().get(`slot:${date}:${s}`)) { out.push(`${s} ${date}: đã có video`); continue; }
+    const lockKey = `slot:${date}:${s}`;
+    const held = await getStore().get<string>(lockKey);
+    if (held) {
+      if (!(await releaseAbandonedLock(lockKey, held, SLOTS[s].channel, when, at))) { out.push(`${s} ${date}: đã có video`); continue; }
+      out.push(`${s} ${date}: lượt trước bị ngắt giữa chừng, chưa có video – xếp lại`);
+    }
     if ((when.getTime() - at.getTime()) / 60000 < MIN_LEAD_MIN) { out.push(`${s} ${date}: quá sát giờ`); continue; }
     if (!(await pendingVideos()).length) { out.push("Hàng chờ video trống"); break; }
+    // Dừng sớm trước khi máy chủ cắt ngang (tối đa 300 giây); khung còn lại để lượt sau
+    if (Date.now() - startedAt > FILL_BUDGET_MS) { out.push("Gần hết thời gian chạy – khung còn lại sẽ được xếp ở lượt sau"); break; }
     try {
       const r = await prepareSlot({ slot: s, now: at });
       out.push(`${s} ${date}: ${r.status}${r.reason ? " – " + r.reason : ""}`);

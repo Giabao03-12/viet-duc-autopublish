@@ -83,6 +83,7 @@ export interface PublishResult { fbPostId: string; photoId?: string; method?: st
 export interface ScheduledItem { id: string; message?: string; scheduled_publish_time?: number | string }
 
 export async function listScheduled(): Promise<ScheduledItem[]> {
+  if (isMockMeta()) return [];
   const r = await graph<{ data: ScheduledItem[] }>("GET", `/${pageId()}/scheduled_posts`, { fields: "id,message,scheduled_publish_time", limit: 50 });
   return r.data ?? [];
 }
