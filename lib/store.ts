@@ -74,7 +74,7 @@ function localStore(persist: boolean): Store {
   return {
     kind: persist ? "file" : "memory",
     async get<T>(k: string) { const db = await load(); alive(db, k); return (db.kv[k] as T) ?? null; },
-    async set(k, v) { const db = await load(); db.kv[k] = v; await save(db); },
+    async set(k, v) { const db = await load(); db.kv[k] = v; delete db.ttl[k]; await save(db); },
     async setnx(k, v, ttl) {
       const db = await load(); alive(db, k);
       if (k in db.kv) return false;

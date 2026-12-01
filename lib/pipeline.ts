@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import { removeCrossPosts, syncCrossPosts } from "./buffer";
 import { ALL_SLOTS, BRAND, CHANNELS, MAX_REVISIONS, MIN_LEAD_MIN, SLOTS, channelConfigured, env, ictParts, nextSlotInstant, type ChannelId } from "./config";
 import { EDU_TOPICS, PRODUCT_TOPICS, PRODUCTS, approvedClaims, productById, type Product, type Topic } from "./catalog";
 import { buildFooter, checkContent } from "./compliance";
@@ -391,6 +392,7 @@ async function prepareVideoSlot(a: VideoSlotArgs): Promise<PrepareResult> {
     const post: Post = { ...base, ...common, fbPostId: res.videoId, status: "scheduled" } as Post;
     await savePost(post);
     await setVideoState(picked.id, { status: "scheduled", slot, date, fbVideoId: res.videoId, at: now() });
+    await syncCrossPosts([post], at0); // YouTube + TikTok qua Buffer (không ném lỗi; chưa cấu hình thì bỏ qua)
     const left = (await pendingVideos()).length;
     const s2 = await getSettings();
     s2.lastPrepare = { ...(s2.lastPrepare ?? {}), [slot]: now() };
@@ -434,7 +436,7 @@ export async function cancelScheduled(): Promise<number> {
   let n = 0;
   for (const p of posts) {
     if (p.status === "scheduled" && new Date(p.publishAt).getTime() > Date.now() && p.fbPostId) {
-      try { const fid = p.fbPostId; await meta.inChannel(p.channel, () => meta.deleteRemote(fid)); p.status = "cancelled"; await savePost(p); n++; await getStore().del(`slot:${p.date}:${p.slot}`); if (p.kind === "video" && p.videoId) await clearVideoState(p.videoId); }
+      try { const fid = p.fbPostId; await meta.inChannel(p.channel, () => meta.deleteRemote(fid)); p.status = "cancelled"; await savePost(p); n++; await getStore().del(`slot:${p.date}:${p.slot}`); if (p.kind === "video" && p.videoId) { await clearVideoState(p.videoId); await removeCrossPosts(p.videoId, p.topicLabel); } }
       catch (e) { await log("error", "cancel", `Không huỷ được ${p.fbPostId}: ${(e as Error).message}`); }
     }
   }
@@ -452,7 +454,7 @@ export async function resetVideoSchedule(): Promise<string[]> {
         await meta.inChannel(p.channel, () => meta.deleteRemote(fid));
         p.status = "cancelled"; await savePost(p);
         await getStore().del(`slot:${p.date}:${p.slot}`);
-        if (p.videoId) await clearVideoState(p.videoId);
+        if (p.videoId) { await clearVideoState(p.videoId); await removeCrossPosts(p.videoId, p.topicLabel); }
         out.push(`Đã huỷ ${p.slot} ${p.date}: ${p.topicLabel}`);
       } catch (e) { out.push(`KHÔNG huỷ được ${p.slot} ${p.date} (${p.fbPostId}): ${(e as Error).message}`); }
     }
@@ -481,6 +483,7 @@ export async function fillVideoSlots(at: Date = new Date()): Promise<string[]> {
       out.push(`${s} ${date}: ${r.status}${r.reason ? " – " + r.reason : ""}`);
     } catch (e) { out.push(`${s} ${date}: lỗi ${(e as Error).message}`); }
   }
+  out.push(...(await syncCrossPosts(await listPosts(60), at)));
   return out;
 }
 

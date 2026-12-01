@@ -231,6 +231,46 @@ async function main() {
       t("Bài sản phẩm: ảnh đầu là poster đúng sản phẩm, file tồn tại", ok);
       t("Bài giáo dục không dùng poster", [0, 1, 2, 3].every((n) => !pickPhotos("rich", n)?.some((f) => f.startsWith("poster-"))));
     }
+    {
+      const { syncCrossPosts, removeCrossPosts } = await import("../lib/buffer");
+      const realFetch = globalThis.fetch;
+      const sent: any[] = [];
+      let mode: "ok" | "limit" | "network" = "ok";
+      const reply = (data: unknown) => new Response(JSON.stringify({ data }), { status: 200 });
+      globalThis.fetch = (async (url: any, init: any) => {
+        if (String(url) !== "https://api.buffer.com") return realFetch(url, init);
+        const body = JSON.parse(init.body);
+        if (body.query.includes("account")) return reply({ account: { organizations: [{ id: "o1" }] } });
+        if (body.query.includes("channels(")) return reply({ channels: [
+          { id: "yt", name: "YT", service: "youtube", isDisconnected: false, isLocked: false },
+          { id: "tt", name: "TT", service: "tiktok", isDisconnected: false, isLocked: false },
+        ] });
+        sent.push(body);
+        if (body.query.includes("deletePost")) return reply({ deletePost: { __typename: "DeletePostSuccess" } });
+        if (mode === "network") throw new Error("socket hang up");
+        if (mode === "limit") return reply({ createPost: { __typename: "LimitReachedError", message: "queue full" } });
+        return reply({ createPost: { __typename: "PostActionSuccess", post: { id: "b" + sent.length } } });
+      }) as typeof fetch;
+      const mkp = (id: string): any => ({ id, slot: "0615", kind: "video", status: "scheduled", dryRun: false, date: "2030-01-01", publishAt: "2030-01-01T00:00:00.000Z", videoId: id, driveFileId: "drv", title: "Tiêu đề", caption: "Nội dung", topicLabel: id });
+      try {
+        t("Buffer: chưa có khoá thì không gửi gì", (await syncCrossPosts([mkp("n0")])).length === 0 && sent.length === 0);
+        process.env.BUFFER_API_KEY = "test-key";
+        await syncCrossPosts([mkp("b1")]);
+        const yt = sent.find((x) => x.variables.input.channelId === "yt")?.variables.input;
+        t("Buffer: video được hẹn cả YouTube và TikTok đúng giờ", sent.length === 2 && yt?.dueAt === "2030-01-01T00:00:00.000Z" && yt?.mode === "customScheduled" && yt?.metadata.youtube.categoryId === "26", JSON.stringify(sent.map((x) => x.variables)));
+        await syncCrossPosts([mkp("b1")]);
+        t("Buffer: chạy lại không đăng trùng", sent.length === 2);
+        mode = "limit"; await syncCrossPosts([mkp("b2")]); mode = "ok"; const before = sent.length; await syncCrossPosts([mkp("b2")]);
+        t("Buffer: hàng chờ đầy thì lượt sau nạp lại", sent.length === before + 2);
+        mode = "network"; await syncCrossPosts([mkp("b3")]); mode = "ok"; const n3 = sent.length; await syncCrossPosts([mkp("b3")]);
+        t("Buffer: đứt mạng không rõ kết quả thì KHÔNG tự gửi lại", sent.length === n3);
+        const nd = sent.length; await removeCrossPosts("b1", "b1");
+        t("Buffer: huỷ video thì xoá cả 2 bài đã hẹn", sent.slice(nd).filter((x) => x.query.includes("deletePost")).length === 2);
+      } finally {
+        globalThis.fetch = realFetch;
+        delete process.env.BUFFER_API_KEY;
+      }
+    }
     t("Caption video có cảnh báo + hashtag do hệ thống gắn", !!a.post && a.post.caption.includes("không thay thế tư vấn y khoa") && a.post.caption.includes("#VietDucSongKhoe"));
     const dup = await prepareSlot({ slot: "1930", now: new Date(D.getTime() + 60000) });
     t("Video: chạy lại cùng khung -> chống trùng", dup.status === "duplicate");

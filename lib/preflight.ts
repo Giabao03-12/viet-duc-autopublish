@@ -3,6 +3,7 @@ import { approvedClaims, portraitConfirmed } from "./catalog";
 import * as meta from "./meta";
 import { getStore } from "./store";
 import { getSettings, saveSettings } from "./pipeline";
+import { bufferConfigured, listChannels } from "./buffer";
 
 export interface Check { id: string; label: string; ok: boolean; detail: string; blocking: boolean }
 
@@ -55,6 +56,13 @@ export async function runPreflight(): Promise<{ ok: boolean; checks: Check[] }> 
   const claims = approvedClaims();
   add("claims", "Claim đã duyệt (APPROVED_CLAIMS)", claims.length > 0, claims.length ? claims.map((c) => c.id).join(", ") : "Chưa duyệt claim nào – bài 18:00 chỉ dùng chủ đề không nêu công dụng", false);
   add("portrait", "Ảnh chân dung đã xác nhận", portraitConfirmed(), portraitConfirmed() ? "Dùng ảnh chân dung Việt Đức đã xác nhận (viet-duc-confirmed.jpg)" : "Đang tắt (PORTRAIT_CONFIRMED=0) – bài giáo dục không có ảnh người", false);
+
+  if (bufferConfigured()) {
+    try {
+      const b = await listChannels();
+      add("buffer", "Buffer (YouTube + TikTok)", !b.problems.length, [...b.channels.map((c) => `${c.service}: ${c.name}`), ...b.problems].join("; "), false);
+    } catch (e) { add("buffer", "Buffer (YouTube + TikTok)", false, (e as Error).message, false); }
+  } else add("buffer", "Buffer (YouTube + TikTok)", false, "Chưa có BUFFER_API_KEY – video chỉ đăng Facebook", false);
 
   const ok = checks.filter((c) => c.blocking).every((c) => c.ok);
   const st = await getSettings();

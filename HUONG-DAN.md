@@ -77,3 +77,14 @@ Bản giả lập chỉ để thử quy trình – văn phong thật chỉ có k
 - Caption đi qua cùng bộ luật kiểm duyệt (cấm chữa khỏi/cam kết/giá…), hệ thống tự gắn cảnh báo + hashtag. Caption vi phạm → video bị chặn và báo Telegram.
 - Điều kiện để Facebook tải được video: file Drive phải chia sẻ **"Bất kỳ ai có đường liên kết – Người xem"**. Chưa chia sẻ → Telegram báo lỗi và hệ thống tự thử lại ở khung giờ sau (video vẫn đứng đầu hàng chờ).
 - Thêm video mới: đưa file đã dựng vào thư mục Drive `Viet-Duc-Videos`, rồi nhờ Claude thêm vào hàng chờ (viết caption từ phụ đề, kiểm duyệt, commit). Nút "2e. Thử video" trên trang điều khiển kiểm tra link + caption mà không đăng.
+
+
+## Đăng video lên YouTube Shorts + TikTok (qua Buffer)
+
+1. Tạo tài khoản tại https://buffer.com, nối kênh YouTube và TikTok.
+2. Tạo khoá tại https://publish.buffer.com/settings/api.
+3. Vercel > Settings > Environment Variables: thêm `BUFFER_API_KEY`, rồi Redeploy.
+4. Dashboard: bấm "1. Kiểm tra kết nối & cấu hình" – dòng Buffer phải hiện đủ youtube và tiktok.
+5. Bấm "Lên lịch video ngay": video đã hẹn trên Facebook được hẹn cùng giờ trên Buffer.
+
+Nhiều kênh cùng loại: đặt thêm `BUFFER_CHANNEL_IDS` (mã kênh, cách nhau dấu phẩy). Bỏ `BUFFER_API_KEY` để tắt.
