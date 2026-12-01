@@ -115,10 +115,10 @@ export async function syncCrossPosts(posts: Post[], now: Date = new Date()): Pro
     if (!todo.length) return [`Buffer: ${due.length} video sắp đăng đã hẹn đủ`];
     const { channels, problems } = await listChannels();
     out.push(...problems.map((x) => `Buffer: ${x}`));
-    const full = new Set<Service>();
+    const full = new Set<string>(); // "youtube" = hàng chờ đầy; "youtube:2030-01-01" = hết lượt riêng ngày đó
     for (const { p, s } of todo) {
       const ch = channels.find((c) => c.service === s);
-      if (!ch || full.has(s)) continue;
+      if (!ch || full.has(s) || full.has(`${s}:${p.date}`)) continue;
       const key = recKey(p.videoId!, s);
       if (!(await store.setnx(key, { state: "pending", dueAt: p.publishAt } satisfies Rec, 900))) continue;
       const label = `${NAME[s]} ${p.slot} ${p.date}: ${p.topicLabel}`;
@@ -132,7 +132,12 @@ export async function syncCrossPosts(posts: Post[], now: Date = new Date()): Pro
         const msg = (e as Error).message;
         if (e instanceof Rejected) {
           await store.del(key);
-          if (/LimitReached|RATE_LIMIT/i.test(msg)) { full.add(s); out.push(`${NAME[s]}: hàng chờ Buffer đầy hoặc quá giới hạn – lượt sau nạp tiếp (${msg})`); continue; }
+          if (/LimitReached|RATE_LIMIT/i.test(msg)) {
+            const daily = /in a day|per day|daily/i.test(msg); // giới hạn theo ngày: chỉ bỏ ngày đó, ngày khác vẫn hẹn tiếp
+            full.add(daily ? `${s}:${p.date}` : s);
+            out.push(daily ? `${NAME[s]}: đã đủ số bài cho ngày ${p.date} – video còn lại của ngày này không đăng ${NAME[s]} (${msg})` : `${NAME[s]}: hàng chờ Buffer đầy hoặc quá giới hạn – lượt sau nạp tiếp (${msg})`);
+            continue;
+          }
           out.push(`KHÔNG hẹn được ${label} – ${msg}`);
           await notify("error", `Không đăng được ${NAME[s]}`, `${label}\n${msg}`, `buffer:${s}`);
         } else {

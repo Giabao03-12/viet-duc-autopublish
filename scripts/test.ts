@@ -235,7 +235,7 @@ async function main() {
       const { syncCrossPosts, removeCrossPosts } = await import("../lib/buffer");
       const realFetch = globalThis.fetch;
       const sent: any[] = [];
-      let mode: "ok" | "limit" | "network" = "ok";
+      let mode: "ok" | "limit" | "network" | "daily" = "ok";
       const reply = (data: unknown) => new Response(JSON.stringify({ data }), { status: 200 });
       globalThis.fetch = (async (url: any, init: any) => {
         if (String(url) !== "https://api.buffer.com") return realFetch(url, init);
@@ -248,6 +248,7 @@ async function main() {
         sent.push(body);
         if (body.query.includes("deletePost")) return reply({ deletePost: { __typename: "DeletePostSuccess" } });
         if (mode === "network") throw new Error("socket hang up");
+        if (mode === "daily" && body.variables.input.dueAt.startsWith("2030-01-01")) return reply({ createPost: { __typename: "LimitReachedError", message: "maximum number of posts YouTube allows in a day (2)" } });
         if (mode === "limit") return reply({ createPost: { __typename: "LimitReachedError", message: "queue full" } });
         return reply({ createPost: { __typename: "PostActionSuccess", post: { id: "b" + sent.length } } });
       }) as typeof fetch;
@@ -264,6 +265,10 @@ async function main() {
         t("Buffer: hàng chờ đầy thì lượt sau nạp lại", sent.length === before + 2);
         mode = "network"; await syncCrossPosts([mkp("b3")]); mode = "ok"; const n3 = sent.length; await syncCrossPosts([mkp("b3")]);
         t("Buffer: đứt mạng không rõ kết quả thì KHÔNG tự gửi lại", sent.length === n3);
+        mode = "daily"; const nq = sent.length;
+        await syncCrossPosts([mkp("d1"), mkp("d2"), { ...mkp("d3"), date: "2030-01-02", publishAt: "2030-01-02T00:00:00.000Z" }]); mode = "ok";
+        const dd = sent.slice(nq).map((x) => x.variables.input.dueAt.slice(0, 10)).join(",");
+        t("Buffer: hết lượt một ngày vẫn hẹn tiếp ngày sau", dd === "2030-01-01,2030-01-01,2030-01-02,2030-01-02", dd);
         const nd = sent.length; await removeCrossPosts("b1", "b1");
         t("Buffer: huỷ video thì xoá cả 2 bài đã hẹn", sent.slice(nd).filter((x) => x.query.includes("deletePost")).length === 2);
       } finally {
