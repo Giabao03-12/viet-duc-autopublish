@@ -2,10 +2,8 @@
   "crons": [
     { "path": "/api/cron/prepare?slot=0600", "schedule": "0 20 * * *" },
     { "path": "/api/cron/prepare?slot=0615", "schedule": "0 20 * * *" },
-    { "path": "/api/cron/prepare?slot=0700", "schedule": "0 21 * * *" },
     { "path": "/api/cron/prepare?slot=1130", "schedule": "0 1 * * *" },
     { "path": "/api/cron/prepare?slot=1800", "schedule": "0 8 * * *" },
-    { "path": "/api/cron/prepare?slot=1900", "schedule": "0 9 * * *" },
     { "path": "/api/cron/prepare?slot=1930", "schedule": "30 9 * * *" },
     { "path": "/api/cron/prepare?slot=0915", "schedule": "30 20 * * *" },
     { "path": "/api/cron/prepare?slot=1730", "schedule": "0 7 * * *" },

@@ -27,7 +27,9 @@ export const SLOTS: Record<SlotId, { hour: number; minute: number; kind: SlotKin
   "1930": { hour: 19, minute: 30, kind: "video", channel: "sk", label: "19:30 Sống Khỏe – Video" },
   "2115": { hour: 21, minute: 15, kind: "video", channel: "sk", label: "21:15 Sống Khỏe – Video" },
 };
-export const ALL_SLOTS = Object.keys(SLOTS) as SlotId[];
+/** Khung TẠM DỪNG theo yêu cầu chủ page (03/12/2026): Sống Khỏe không lên lịch bài ảnh nữa, chỉ đăng video. Bỏ khỏi danh sách để bật lại. */
+export const PAUSED_SLOTS: SlotId[] = ["0700", "1900"];
+export const ALL_SLOTS = (Object.keys(SLOTS) as SlotId[]).filter((s) => !PAUSED_SLOTS.includes(s));
 
 export const BRAND = {
   name: "Việt Đức – Sống Khỏe",
