@@ -31,6 +31,11 @@ export const SLOTS: Record<SlotId, { hour: number; minute: number; kind: SlotKin
 export const PAUSED_SLOTS: SlotId[] = ["0700", "1900"];
 export const ALL_SLOTS = (Object.keys(SLOTS) as SlotId[]).filter((s) => !PAUSED_SLOTS.includes(s));
 
+/** YouTube có hàng chờ RIÊNG (chủ page 04/12/2026): video cũ nhất còn trong Drive chưa lên YouTube, không phụ thuộc Facebook/TikTok. */
+export const YT_QUEUE_FROM = "2026-11-30T13:14:00Z"; // từ video 52; các video cũ hơn không còn trong Drive
+/** Đã có trên kênh YouTube trước khi tách hàng chờ (đối chiếu kênh công khai 04/12/2026) – không đăng lại. */
+export const YT_ALREADY_POSTED = ["54", "55", "59", "63", "66", "68"].map((n) => `viet-duc-suc-khoe-${n}`);
+
 export const BRAND = {
   name: "Việt Đức – Sống Khỏe",
   handle: "VIỆT ĐỨC • SỐNG KHỎE",

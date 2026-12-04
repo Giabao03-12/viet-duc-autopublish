@@ -60,7 +60,7 @@ export default function Home() {
       <section style={{ ...card, borderColor: on ? "#0a7" : "#c8102e", borderWidth: 2 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           <div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: on ? "#085" : "#c8102e" }}>{on ? "● ĐANG BẬT – Khoẻ Trẻ Đẹp 06:00 & 18:00 · Sống Khỏe 07:00 & 19:00" : "● ĐANG TẮT – không đăng gì"}</div>
+            <div style={{ fontSize: 20, fontWeight: 800, color: on ? "#085" : "#c8102e" }}>{on ? "● ĐANG BẬT – Khoẻ Trẻ Đẹp 06:00 & 18:00 · Sống Khỏe 6 video/ngày" : "● ĐANG TẮT – không đăng gì"}</div>
             <div style={{ fontSize: 13, color: "#555" }}>Giờ Việt Nam (Asia/Ho_Chi_Minh), 7 ngày/tuần. Lưu trữ: {state.store}. Claim đã duyệt: {state.approvedClaims.join(", ") || "chưa có"}.</div>
           </div>
           {on ? (

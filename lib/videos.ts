@@ -1,5 +1,6 @@
 import queueFile from "../content/videos.json";
-import { env } from "./config";
+import { buildFooter } from "./compliance";
+import { BRAND, env } from "./config";
 import { getStore } from "./store";
 
 /**
@@ -31,6 +32,9 @@ export function loadQueue(): VideoEntry[] {
   const q = override ?? (queueFile as VideoEntry[]);
   return [...q].sort((a, b) => Date.parse(a.createdTime) - Date.parse(b.createdTime));
 }
+
+/** Caption đầy đủ của video: tiêu đề + thân bài + cảnh báo bắt buộc + hashtag. */
+export const videoCaption = (v: VideoEntry) => `${v.title}\n\n${v.caption}\n\n${buildFooter("education", undefined, BRAND.educationFooter)}\n\n${v.hashtags.join(" ")}`;
 
 const key = (id: string) => `video:${id}`;
 export const getVideoState = (id: string) => getStore().get<VideoState>(key(id));

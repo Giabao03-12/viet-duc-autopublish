@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { removeCrossPosts, syncCrossPosts } from "./buffer";
+import { cancelYoutube, fillYoutubeSlots, removeCrossPosts, syncCrossPosts } from "./buffer";
 import { ALL_SLOTS, BRAND, CHANNELS, MAX_REVISIONS, MIN_LEAD_MIN, SLOTS, channelConfigured, env, ictParts, nextSlotInstant, type ChannelId } from "./config";
 import { EDU_TOPICS, PRODUCT_TOPICS, PRODUCTS, approvedClaims, productById, type Product, type Topic } from "./catalog";
 import { buildFooter, checkContent } from "./compliance";
@@ -10,7 +10,7 @@ import { pickPhotos, productForGroup } from "./photos";
 import { log } from "./log";
 import { getStore } from "./store";
 import type { Post, Settings, SlotId } from "./types";
-import { checkVideoUrl, clearVideoState, driveDirectUrl, getVideoState as getVideoRec, pendingVideos, setVideoState, type VideoEntry } from "./videos";
+import { checkVideoUrl, clearVideoState, driveDirectUrl, getVideoState as getVideoRec, pendingVideos, setVideoState, videoCaption, type VideoEntry } from "./videos";
 
 const now = () => new Date().toISOString();
 
@@ -354,7 +354,7 @@ async function prepareVideoSlot(a: VideoSlotArgs): Promise<PrepareResult> {
       }
       chk = probe;
       chosen = v;
-      caption = `${v.title}\n\n${v.caption}\n\n${buildFooter("education", undefined, BRAND.educationFooter)}\n\n${v.hashtags.join(" ")}`;
+      caption = videoCaption(v);
       break;
     }
     if (!chosen && firstLinkFail) {
@@ -393,7 +393,7 @@ async function prepareVideoSlot(a: VideoSlotArgs): Promise<PrepareResult> {
     const post: Post = { ...base, ...common, fbPostId: res.videoId, status: "scheduled" } as Post;
     await savePost(post);
     await setVideoState(picked.id, { status: "scheduled", slot, date, fbVideoId: res.videoId, at: now() });
-    await syncCrossPosts([post], at0); // YouTube + TikTok qua Buffer (không ném lỗi; chưa cấu hình thì bỏ qua)
+    await syncCrossPosts([post], at0); // TikTok qua Buffer (không ném lỗi; chưa cấu hình thì bỏ qua)
     const left = (await pendingVideos()).length;
     const s2 = await getSettings();
     s2.lastPrepare = { ...(s2.lastPrepare ?? {}), [slot]: now() };
@@ -441,6 +441,7 @@ export async function cancelScheduled(): Promise<number> {
       catch (e) { await log("error", "cancel", `Không huỷ được ${p.fbPostId}: ${(e as Error).message}`); }
     }
   }
+  await cancelYoutube();
   return n;
 }
 
@@ -520,6 +521,7 @@ export async function fillVideoSlots(at: Date = new Date()): Promise<string[]> {
     } catch (e) { out.push(`${s} ${date}: lỗi ${(e as Error).message}`); }
   }
   out.push(...(await syncCrossPosts(await listPosts(60), at)));
+  out.push(...(await fillYoutubeSlots(at)));
   return out;
 }
 

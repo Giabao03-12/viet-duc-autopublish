@@ -1,17 +1,20 @@
 /**
  * Đăng kèm video lên YouTube Shorts + TikTok qua Buffer (API GraphQL: https://developers.buffer.com).
- * Video đã hẹn trên Facebook được hẹn CÙNG GIỜ trên Buffer, lấy thẳng từ link Drive công khai.
+ * TikTok: video đã hẹn trên Facebook được hẹn CÙNG GIỜ trên Buffer, lấy thẳng từ link Drive công khai.
+ * YouTube: hàng chờ RIÊNG – mỗi khung YouTube lấy video cũ nhất còn trong Drive chưa lên YouTube (fillYoutubeSlots).
  * Chưa đặt BUFFER_API_KEY => toàn bộ phần này tự bỏ qua.
  *
  * Chống đăng trùng: mỗi (video, nền tảng) chỉ có một bản ghi `buf:{videoId}:{service}`.
  * Buffer từ chối rõ ràng => xoá bản ghi để lượt sau thử lại. Không rõ Buffer đã nhận hay chưa (đứt mạng) => KHÔNG tự gửi lại.
  */
-import { env } from "./config";
+import { approvedClaims } from "./catalog";
+import { checkContent } from "./compliance";
+import { MIN_LEAD_MIN, SLOTS, YT_ALREADY_POSTED, YT_QUEUE_FROM, env, nextSlotInstant } from "./config";
 import { log } from "./log";
 import { notify } from "./notify";
 import { getStore } from "./store";
-import type { Post } from "./types";
-import { driveDirectUrl } from "./videos";
+import type { Post, SlotId } from "./types";
+import { checkVideoUrl, driveDirectUrl, getVideoState, loadQueue, videoCaption } from "./videos";
 
 const API = "https://api.buffer.com";
 const SERVICES = ["youtube", "tiktok"] as const;
@@ -25,8 +28,8 @@ export const bufferConfigured = () => !!env("BUFFER_API_KEY");
 const recKey = (videoId: string, s: Service) => `buf:${videoId}:${s}`;
 
 /** Buffer gói miễn phí chỉ cho 2 bài YouTube/24 giờ -> chủ page chọn khung 11:30 và 19:30 (01/12/2026). TikTok đăng mọi khung. */
-const youtubeSlots = () => (env("BUFFER_YOUTUBE_SLOTS") || "1130,1930").split(",").map((x) => x.trim());
-const wants = (p: Post, s: Service) => s !== "youtube" || youtubeSlots().includes(p.slot);
+const youtubeSlots = () => (env("BUFFER_YOUTUBE_SLOTS") || "1130,1930").split(",").map((x) => x.trim()).filter((x): x is SlotId => x in SLOTS);
+const FOLLOW_FACEBOOK: Service[] = ["tiktok"]; // YouTube không đi theo bài Facebook
 
 /** Lỗi mà Buffer trả lời rõ ràng (chắc chắn KHÔNG tạo bài). Lỗi khác = không rõ kết quả. */
 class Rejected extends Error {}
@@ -81,7 +84,7 @@ export async function listChannels(): Promise<{ channels: BufferChannel[]; probl
   return { channels, problems };
 }
 
-async function createPost(ch: BufferChannel, p: Post): Promise<string> {
+async function createPost(ch: BufferChannel, p: Pick<Post, "publishAt" | "caption" | "title" | "driveFileId">): Promise<string> {
   const input = {
     channelId: ch.id,
     schedulingType: "automatic",
@@ -104,7 +107,7 @@ async function createPost(ch: BufferChannel, p: Post): Promise<string> {
   throw new Rejected(msg);
 }
 
-/** Hẹn trên Buffer mọi video đã hẹn Facebook (còn ở tương lai) mà chưa có bên YouTube/TikTok. Không bao giờ ném lỗi. */
+/** Hẹn trên TikTok mọi video đã hẹn Facebook (còn ở tương lai) mà chưa có bên TikTok. Không bao giờ ném lỗi. */
 export async function syncCrossPosts(posts: Post[], now: Date = new Date()): Promise<string[]> {
   if (!bufferConfigured()) return [];
   const due = posts
@@ -115,7 +118,7 @@ export async function syncCrossPosts(posts: Post[], now: Date = new Date()): Pro
   try {
     const store = getStore();
     const todo: { p: Post; s: Service }[] = [];
-    for (const p of due) for (const s of SERVICES) if (wants(p, s) && !(await store.get(recKey(p.videoId!, s)))) todo.push({ p, s });
+    for (const p of due) for (const s of FOLLOW_FACEBOOK) if (!(await store.get(recKey(p.videoId!, s)))) todo.push({ p, s });
     if (!todo.length) return [`Buffer: ${due.length} video sắp đăng đã hẹn đủ`];
     const { channels, problems } = await listChannels();
     out.push(...problems.map((x) => `Buffer: ${x}`));
@@ -161,10 +164,103 @@ export async function syncCrossPosts(posts: Post[], now: Date = new Date()): Pro
   return out;
 }
 
-/** Khi huỷ video trên Facebook: xoá luôn bài đã hẹn bên Buffer. Không bao giờ ném lỗi. */
-export async function removeCrossPosts(videoId: string, label: string): Promise<void> {
+const ytSlotKey = (dueAt: string) => `ytslot:${dueAt}`;
+
+/**
+ * Hàng chờ riêng của YouTube: mỗi khung YouTube sắp tới (trong 24h) còn trống -> lấy video CŨ NHẤT trong Drive chưa lên YouTube.
+ * Không phụ thuộc Facebook/TikTok. Không bao giờ ném lỗi.
+ */
+export async function fillYoutubeSlots(now: Date = new Date()): Promise<string[]> {
+  if (!bufferConfigured()) return [];
+  const out: string[] = [];
+  try {
+    const store = getStore();
+    const queue = loadQueue();
+    const recs = new Map<string, Rec>();
+    for (const v of queue) { const r = await store.get<Rec>(recKey(v.id, "youtube")); if (r) recs.set(v.id, r); }
+    const taken = new Set([...recs.values()].map((r) => Date.parse(r.dueAt)));
+    const free = youtubeSlots()
+      .map((slot) => ({ slot, ...nextSlotInstant(now, slot) }))
+      .filter((x) => !taken.has(x.at.getTime()) && (x.at.getTime() - now.getTime()) / 60000 >= MIN_LEAD_MIN)
+      .sort((a, b) => a.at.getTime() - b.at.getTime());
+    if (!free.length) return ["YouTube: các khung sắp tới đã hẹn đủ"];
+    const candidates = queue.filter((v) => Date.parse(v.createdTime) >= Date.parse(YT_QUEUE_FROM) && !YT_ALREADY_POSTED.includes(v.id) && !recs.has(v.id));
+    if (!candidates.length) return ["YouTube: không còn video nào trong Drive chưa đăng"];
+    const { channels, problems } = await listChannels();
+    const ch = channels.find((c) => c.service === "youtube");
+    if (!ch) return problems.filter((x) => x.includes(NAME.youtube)).map((x) => `Buffer: ${x}`);
+
+    for (const { slot, date, at } of free) {
+      const dueAt = at.toISOString();
+      if (!(await store.setnx(ytSlotKey(dueAt), slot, 4 * 86400))) continue; // lượt khác đã/đang hẹn khung này
+      let keepSlot = false;
+      let stop = false;
+      let rejected = 0;
+      while (candidates.length && rejected < 3) {
+        const v = candidates.shift()!;
+        if ((await getVideoState(v.id))?.status === "blocked") continue;
+        const rule = checkContent({ kind: "education", title: v.title, body: v.caption, hashtags: v.hashtags, approved: approvedClaims(), allowedClaimIds: [], recentCaptions: [] });
+        if (rule.issues.length) { await log("warn", "buffer", `YouTube bỏ qua ${v.id}: ${rule.issues.join(" | ")}`); continue; }
+        const probe = await checkVideoUrl(driveDirectUrl(v.driveFileId));
+        if (!probe.ok) { await log("warn", "buffer", `YouTube bỏ qua ${v.id}: link không tải được (${probe.detail})`); continue; }
+        const key = recKey(v.id, "youtube");
+        if (!(await store.setnx(key, { state: "pending", dueAt } satisfies Rec, 900))) continue;
+        const label = `${NAME.youtube} ${slot} ${date}: ${v.fileName}`;
+        try {
+          const postId = await createPost(ch, { publishAt: dueAt, caption: videoCaption(v), title: v.title, driveFileId: v.driveFileId });
+          await store.set(key, { state: "queued", postId, dueAt } satisfies Rec);
+          keepSlot = true;
+          out.push(`Đã hẹn ${label}`);
+          await log("info", "buffer", `Đã hẹn ${label} (${postId})`);
+        } catch (e) {
+          const msg = (e as Error).message;
+          await log("error", "buffer", `${label}: ${msg}`);
+          if (!(e instanceof Rejected)) {
+            await store.set(key, { state: "unknown", dueAt } satisfies Rec);
+            keepSlot = true;
+            out.push(`KHÔNG RÕ kết quả ${label} – kiểm tra trong Buffer (${msg})`);
+            await notify("error", "Kiểm tra Buffer: YouTube", `${label}\nKhông rõ Buffer đã nhận bài hay chưa (${msg}). Hệ thống không tự gửi lại để tránh đăng trùng.`, `buffer-unknown:${v.id}:youtube`);
+          } else {
+            await store.del(key);
+            if (/LimitReached|RATE_LIMIT/i.test(msg)) {
+              candidates.unshift(v);
+              stop = !/in a day|per day|daily/i.test(msg); // đầy hàng chờ -> dừng; hết lượt trong ngày -> vẫn thử ngày khác
+              out.push(`YouTube: chưa hẹn được ${slot} ${date} do giới hạn Buffer – lượt sau thử lại (${msg})`);
+            } else {
+              rejected++;
+              out.push(`KHÔNG hẹn được ${label} – ${msg}`);
+              await notify("error", "Không đăng được YouTube", `${label}\n${msg}`, "buffer:youtube");
+              continue;
+            }
+          }
+        }
+        break;
+      }
+      if (!keepSlot) await store.del(ytSlotKey(dueAt));
+      if (stop) break;
+    }
+  } catch (e) {
+    const msg = (e as Error).message;
+    out.push(`Buffer lỗi (YouTube): ${msg}`);
+    await log("error", "buffer", msg);
+    await notify("error", "Buffer lỗi", msg, "buffer:youtube-fill");
+  }
+  return out;
+}
+
+/** Khi TẮT chế độ tự động: huỷ mọi bài YouTube còn đang hẹn. Không bao giờ ném lỗi. */
+export async function cancelYoutube(now: Date = new Date()): Promise<void> {
   if (!bufferConfigured()) return;
-  for (const s of SERVICES) {
+  for (const v of loadQueue()) {
+    const rec = await getStore().get<Rec>(recKey(v.id, "youtube")).catch(() => null);
+    if (rec && Date.parse(rec.dueAt) > now.getTime()) await removeCrossPosts(v.id, v.fileName, ["youtube"]);
+  }
+}
+
+/** Khi huỷ video trên Facebook: xoá luôn bài TikTok đã hẹn bên Buffer (YouTube có hàng chờ riêng). Không bao giờ ném lỗi. */
+export async function removeCrossPosts(videoId: string, label: string, services: Service[] = FOLLOW_FACEBOOK): Promise<void> {
+  if (!bufferConfigured()) return;
+  for (const s of services) {
     try {
       const store = getStore();
       const rec = await store.get<Rec>(recKey(videoId, s));
@@ -176,6 +272,7 @@ export async function removeCrossPosts(videoId: string, label: string): Promise<
       );
       if (d.deletePost.__typename !== "DeletePostSuccess") throw new Error(d.deletePost.__typename);
       await store.del(recKey(videoId, s));
+      if (s === "youtube") await store.del(ytSlotKey(rec.dueAt));
       await log("info", "buffer", `Đã huỷ ${NAME[s]}: ${label}`);
     } catch (e) {
       const msg = (e as Error).message;

@@ -258,22 +258,40 @@ async function main() {
         process.env.BUFFER_API_KEY = "test-key";
         await syncCrossPosts([mkp("b1")]);
         const yt = sent.find((x) => x.variables.input.channelId === "yt")?.variables.input;
-        t("Buffer: video được hẹn cả YouTube và TikTok đúng giờ", sent.length === 2 && yt?.dueAt === "2030-01-01T00:00:00.000Z" && yt?.mode === "customScheduled" && yt?.metadata.youtube.categoryId === "26", JSON.stringify(sent.map((x) => x.variables)));
+        t("Buffer: video Facebook chỉ kéo theo TikTok đúng giờ", sent.length === 1 && !yt && sent[0].variables.input.channelId === "tt" && sent[0].variables.input.dueAt === "2030-01-01T00:00:00.000Z", JSON.stringify(sent.map((x) => x.variables)));
         await syncCrossPosts([mkp("b1")]);
-        t("Buffer: chạy lại không đăng trùng", sent.length === 2);
+        t("Buffer: chạy lại không đăng trùng", sent.length === 1);
         mode = "limit"; await syncCrossPosts([mkp("b2")]); mode = "ok"; const before = sent.length; await syncCrossPosts([mkp("b2")]);
-        t("Buffer: hàng chờ đầy thì lượt sau nạp lại", sent.length === before + 2);
+        t("Buffer: hàng chờ đầy thì lượt sau nạp lại", sent.length === before + 1);
         mode = "network"; await syncCrossPosts([mkp("b3")]); mode = "ok"; const n3 = sent.length; await syncCrossPosts([mkp("b3")]);
         t("Buffer: đứt mạng không rõ kết quả thì KHÔNG tự gửi lại", sent.length === n3);
         mode = "daily"; const nq = sent.length;
         await syncCrossPosts([mkp("d1"), mkp("d2"), { ...mkp("d3"), date: "2030-01-02", publishAt: "2030-01-02T00:00:00.000Z" }]); mode = "ok";
         const dd = sent.slice(nq).map((x) => x.variables.input.dueAt.slice(0, 10)).join(",");
-        t("Buffer: hết lượt một ngày vẫn hẹn tiếp ngày sau", dd === "2030-01-01,2030-01-01,2030-01-02,2030-01-02", dd);
-        const ny = sent.length; await syncCrossPosts([mkp("s1", "1730"), mkp("s2", "1930")]);
-        const got = sent.slice(ny).map((x) => x.variables.input.channelId).join(",");
-        t("Buffer: YouTube chỉ khung 11:30/19:30, TikTok mọi khung", got === "tt,yt,tt", got);
+        t("Buffer: hết lượt một ngày vẫn hẹn tiếp ngày sau", dd === "2030-01-01,2030-01-02", dd);
         const nd = sent.length; await removeCrossPosts("b1", "b1");
-        t("Buffer: huỷ video thì xoá cả 2 bài đã hẹn", sent.slice(nd).filter((x) => x.query.includes("deletePost")).length === 2);
+        t("Buffer: huỷ video Facebook thì xoá bài TikTok đã hẹn", sent.slice(nd).filter((x) => x.query.includes("deletePost")).length === 1);
+
+        // YouTube: hàng chờ riêng, video cũ nhất chưa đăng, chỉ khung 11:30 / 19:30
+        const { fillYoutubeSlots, cancelYoutube } = await import("../lib/buffer");
+        const { getStore } = await import("../lib/store");
+        const saved = loadQueue();
+        const y = (id: string, created: string) => ({ ...mkv(1, created), id, driveFileId: `F-${id}`, fileName: `${id}.mp4` });
+        setVideoQueueForTest([y("y3", "2026-12-03T00:00:00Z"), y("old", "2026-10-01T00:00:00Z"), y("viet-duc-suc-khoe-59", "2026-12-01T00:00:00Z"), y("y1", "2026-12-01T01:00:00Z"), y("y2", "2026-12-02T00:00:00Z")]);
+        await getStore().set("video:y1", { status: "posted", fbVideoId: "1", at: "" }); // đã đăng Facebook vẫn phải lên YouTube
+        const Y = new Date("2032-05-01T01:00:00Z"); // 08:00 VN
+        const n0 = sent.length;
+        await fillYoutubeSlots(Y);
+        const made = sent.slice(n0).map((x) => `${x.variables.input.assets[0].video.url.match(/F-[\w-]+/)[0]}@${x.variables.input.dueAt.slice(11, 16)}`).join(",");
+        t("YouTube: video cũ nhất chưa đăng vào 11:30 và 19:30, bỏ video đã có trên kênh", made === "F-y1@04:30,F-y2@12:30", made);
+        t("YouTube: caption có cảnh báo bắt buộc", sent[n0]?.variables.input.text.includes("không thay thế tư vấn y khoa"));
+        const n1 = sent.length; await fillYoutubeSlots(Y);
+        t("YouTube: chạy lại không đăng trùng khung", sent.length === n1);
+        await cancelYoutube(Y);
+        t("YouTube: tắt tự động thì huỷ bài đã hẹn", sent.slice(n1).filter((x) => x.query.includes("deletePost")).length === 2);
+        mode = "limit"; await fillYoutubeSlots(Y); mode = "ok"; const n2 = sent.length; await fillYoutubeSlots(Y);
+        t("YouTube: bị giới hạn thì lượt sau hẹn lại", sent.length === n2 + 2, String(sent.length - n2));
+        setVideoQueueForTest(saved);
       } finally {
         globalThis.fetch = realFetch;
         delete process.env.BUFFER_API_KEY;
