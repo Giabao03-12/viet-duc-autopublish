@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { cancelYoutube, fillYoutubeSlots, removeCrossPosts, syncCrossPosts } from "./buffer";
+import { backfillTiktok, cancelYoutube, fillYoutubeSlots, removeCrossPosts, syncCrossPosts } from "./buffer";
 import { ALL_SLOTS, BRAND, CHANNELS, MAX_REVISIONS, MIN_LEAD_MIN, SLOTS, channelConfigured, env, ictParts, nextSlotInstant, type ChannelId } from "./config";
 import { EDU_TOPICS, PRODUCT_TOPICS, PRODUCTS, approvedClaims, productById, type Product, type Topic } from "./catalog";
 import { buildFooter, checkContent } from "./compliance";
@@ -522,6 +522,7 @@ export async function fillVideoSlots(at: Date = new Date()): Promise<string[]> {
   }
   out.push(...(await syncCrossPosts(await listPosts(60), at)));
   out.push(...(await fillYoutubeSlots(at)));
+  out.push(...(await backfillTiktok(at)));
   return out;
 }
 

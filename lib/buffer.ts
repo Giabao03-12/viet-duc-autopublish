@@ -9,7 +9,8 @@
  */
 import { approvedClaims } from "./catalog";
 import { checkContent } from "./compliance";
-import { MIN_LEAD_MIN, SLOTS, YT_ALREADY_POSTED, YT_QUEUE_FROM, env, nextSlotInstant } from "./config";
+import { MIN_LEAD_MIN, SLOTS, TIKTOK_BACKFILL, TZ_OFFSET_MIN, YT_ALREADY_POSTED, YT_QUEUE_FROM, env, ictParts } from "./config";
+import { nextSlotInstant } from "./config";
 import { log } from "./log";
 import { notify } from "./notify";
 import { getStore } from "./store";
@@ -244,6 +245,58 @@ export async function fillYoutubeSlots(now: Date = new Date()): Promise<string[]
     out.push(`Buffer lỗi (YouTube): ${msg}`);
     await log("error", "buffer", msg);
     await notify("error", "Buffer lỗi", msg, "buffer:youtube-fill");
+  }
+  return out;
+}
+
+/** Đăng bù TikTok cho video đã có trên Facebook từ trước khi nối Buffer (TIKTOK_BACKFILL). Mỗi video chỉ một bản ghi => không đăng trùng. Không bao giờ ném lỗi. */
+export async function backfillTiktok(now: Date = new Date()): Promise<string[]> {
+  if (!bufferConfigured() || !TIKTOK_BACKFILL.length) return [];
+  const out: string[] = [];
+  try {
+    const store = getStore();
+    const queue = loadQueue();
+    const todo: { v: (typeof queue)[number]; dueAt: string }[] = [];
+    for (const b of TIKTOK_BACKFILL) {
+      const v = queue.find((x) => x.id === b.id);
+      if (!v || (await store.get(recKey(v.id, "tiktok")))) continue;
+      const [hh, mm] = b.at.split(":").map(Number);
+      const day = ictParts(now).date;
+      let at = new Date(Date.parse(`${day}T00:00:00Z`) + (hh * 60 + mm - TZ_OFFSET_MIN) * 60000);
+      if ((at.getTime() - now.getTime()) / 60000 < MIN_LEAD_MIN) at = new Date(at.getTime() + 86400000);
+      todo.push({ v, dueAt: at.toISOString() });
+    }
+    if (!todo.length) return [];
+    const { channels } = await listChannels();
+    const ch = channels.find((c) => c.service === "tiktok");
+    if (!ch) return ["Buffer: chưa có kênh TikTok để đăng bù"];
+    for (const { v, dueAt } of todo) {
+      const rule = checkContent({ kind: "education", title: v.title, body: v.caption, hashtags: v.hashtags, approved: approvedClaims(), allowedClaimIds: [], recentCaptions: [] });
+      if (rule.issues.length) { out.push(`TikTok đăng bù bỏ qua ${v.id}: caption không đạt kiểm duyệt`); continue; }
+      const probe = await checkVideoUrl(driveDirectUrl(v.driveFileId));
+      if (!probe.ok) { out.push(`TikTok đăng bù bỏ qua ${v.id}: link không tải được (${probe.detail})`); continue; }
+      const key = recKey(v.id, "tiktok");
+      if (!(await store.setnx(key, { state: "pending", dueAt } satisfies Rec, 900))) continue;
+      const label = `TikTok đăng bù ${dueAt}: ${v.fileName}`;
+      try {
+        const postId = await createPost(ch, { publishAt: dueAt, caption: videoCaption(v), title: v.title, driveFileId: v.driveFileId });
+        await store.set(key, { state: "queued", postId, dueAt } satisfies Rec);
+        out.push(`Đã hẹn ${label}`);
+        await log("info", "buffer", `Đã hẹn ${label} (${postId})`);
+      } catch (e) {
+        const msg = (e as Error).message;
+        await log("error", "buffer", `${label}: ${msg}`);
+        if (e instanceof Rejected) { await store.del(key); out.push(`KHÔNG hẹn được ${label} – ${msg}`); }
+        else {
+          await store.set(key, { state: "unknown", dueAt } satisfies Rec);
+          out.push(`KHÔNG RÕ kết quả ${label} – kiểm tra trong Buffer (${msg})`);
+          await notify("error", "Kiểm tra Buffer: TikTok", `${label}\nKhông rõ Buffer đã nhận bài hay chưa (${msg}). Hệ thống không tự gửi lại để tránh đăng trùng.`, `buffer-unknown:${v.id}:tiktok`);
+        }
+      }
+    }
+  } catch (e) {
+    out.push(`Buffer lỗi (TikTok đăng bù): ${(e as Error).message}`);
+    await log("error", "buffer", (e as Error).message);
   }
   return out;
 }

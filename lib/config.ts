@@ -36,6 +36,12 @@ export const YT_QUEUE_FROM = "2026-11-30T13:14:00Z"; // từ video 52; các vide
 /** Đã có trên kênh YouTube trước khi tách hàng chờ (đối chiếu kênh công khai 04/12/2026) – không đăng lại. */
 export const YT_ALREADY_POSTED = ["54", "55", "59", "63", "66", "68"].map((n) => `viet-duc-suc-khoe-${n}`);
 
+/** Video đã đăng Facebook từ trước khi nối Buffer nên chưa lên TikTok – đăng bù (chủ page đồng ý 07/12/2026). Mỗi video một giờ VN (HH:MM), tránh khung của video khác. */
+export const TIKTOK_BACKFILL: { id: string; at: string }[] = [
+  { id: "viet-duc-suc-khoe-56", at: "13:00" },
+  { id: "viet-duc-suc-khoe-57", at: "15:00" },
+];
+
 export const BRAND = {
   name: "Việt Đức – Sống Khỏe",
   handle: "VIỆT ĐỨC • SỐNG KHỎE",

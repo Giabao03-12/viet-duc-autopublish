@@ -273,7 +273,7 @@ async function main() {
         t("Buffer: huỷ video Facebook thì xoá bài TikTok đã hẹn", sent.slice(nd).filter((x) => x.query.includes("deletePost")).length === 1);
 
         // YouTube: hàng chờ riêng, video cũ nhất chưa đăng, chỉ khung 11:30 / 19:30
-        const { fillYoutubeSlots, cancelYoutube } = await import("../lib/buffer");
+        const { fillYoutubeSlots, cancelYoutube, backfillTiktok } = await import("../lib/buffer");
         const { getStore } = await import("../lib/store");
         const saved = loadQueue();
         const y = (id: string, created: string) => ({ ...mkv(1, created), id, driveFileId: `F-${id}`, fileName: `${id}.mp4` });
@@ -291,6 +291,14 @@ async function main() {
         t("YouTube: tắt tự động thì huỷ bài đã hẹn", sent.slice(n1).filter((x) => x.query.includes("deletePost")).length === 2);
         mode = "limit"; await fillYoutubeSlots(Y); mode = "ok"; const n2 = sent.length; await fillYoutubeSlots(Y);
         t("YouTube: bị giới hạn thì lượt sau hẹn lại", sent.length === n2 + 2, String(sent.length - n2));
+        // TikTok đăng bù: đúng giờ VN, chỉ một lần
+        const { TIKTOK_BACKFILL } = await import("../lib/config");
+        setVideoQueueForTest([y(TIKTOK_BACKFILL[0].id, "2026-12-01T00:00:00Z"), y(TIKTOK_BACKFILL[1].id, "2026-12-01T01:00:00Z")]);
+        const nb = sent.length; await backfillTiktok(new Date("2032-06-01T03:00:00Z")); // 10:00 VN
+        const bf = sent.slice(nb).map((x) => `${x.variables.input.channelId}@${x.variables.input.dueAt.slice(11, 16)}`).join(",");
+        t("TikTok đăng bù: 13:00 và 15:00 giờ VN (06:00 và 08:00 UTC)", bf === "tt@06:00,tt@08:00", bf);
+        const nb2 = sent.length; await backfillTiktok(new Date("2032-06-01T03:05:00Z"));
+        t("TikTok đăng bù: chạy lại không đăng trùng", sent.length === nb2);
         setVideoQueueForTest(saved);
       } finally {
         globalThis.fetch = realFetch;
