@@ -30,6 +30,9 @@ async function graph<T>(method: "GET" | "POST" | "DELETE", path: string, params:
   return j;
 }
 
+/** Facebook từ chối RÕ RÀNG (chắc chắn không tạo bài). Lỗi mạng, quá giờ, mã 1/2 (lỗi tạm thời) = không rõ kết quả. */
+export const isDefiniteRejection = (e: unknown) => e instanceof MetaError && e.code !== undefined && e.code !== 1 && e.code !== 2;
+
 export const pageId = () => env(CHANNELS[currentChannel()].pageIdEnv);
 
 export interface PageInfo { id: string; name: string; link?: string }
@@ -191,7 +194,10 @@ export async function scheduleVideo(opts: { fileUrl: string; description: string
     try {
       const j = await graphForm<{ id: string }>(`/${pageId()}/videos`, fields, file);
       return { videoId: j.id, cover: "thumb" };
-    } catch { /* thử lại không kèm bìa, rồi gắn bìa sau */ }
+    } catch (e) {
+      if (!isDefiniteRejection(e)) throw e; // không rõ Facebook đã tạo video chưa -> gửi lại sẽ đăng TRÙNG
+      /* thử lại không kèm bìa, rồi gắn bìa sau */
+    }
   }
   const j = await graph<{ id: string }>("POST", `/${pageId()}/videos`, fields);
   if (cover) {
@@ -199,6 +205,16 @@ export async function scheduleVideo(opts: { fileUrl: string; description: string
     catch { /* bìa là phần phụ: video vẫn đã hẹn giờ */ }
   }
   return { videoId: j.id, cover: "none" };
+}
+
+/** Page đã có video mang tiêu đề này chưa (100 video gần nhất). Chốt chặn đăng trùng; không đọc được thì coi như chưa. */
+export async function hasVideoWithTitle(title: string): Promise<boolean> {
+  if (isMockMeta()) return false;
+  try {
+    const r = await graph<{ data: { id: string; title?: string; description?: string }[] }>("GET", `/${pageId()}/videos`, { fields: "id,title,description", limit: 100 });
+    const key = norm(title);
+    return (r.data ?? []).some((x) => norm(x.description ?? "").startsWith(key) || norm(x.title ?? "") === key);
+  } catch { return false; }
 }
 
 export interface VideoState { exists: boolean; published: boolean; scheduledFor?: number; processing?: string; error?: string; permalink?: string }

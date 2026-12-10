@@ -348,6 +348,11 @@ async function prepareVideoSlot(a: VideoSlotArgs): Promise<PrepareResult> {
         await log("warn", "prepare", `[${slot}] Video ${v.id} link không tải được (${probe.detail}) – thử video kế tiếp`);
         continue;
       }
+      if (!dryRun && (await meta.inChannel(ch, () => meta.hasVideoWithTitle(v.title)))) {
+        await setVideoState(v.id, { status: "scheduled", slot, date, fbVideoId: "", at: now() });
+        await log("warn", "prepare", `[${slot}] Video ${v.id} đã có trên Page – không đăng lại`);
+        continue;
+      }
       if (!dryRun) {
         if (!(await getStore().setnx(`vclaim:${v.id}`, slot, 900))) { await log("info", "prepare", `[${slot}] Video ${v.id} đang được lượt khác hẹn – chọn video kế tiếp`); continue; }
         claimKey = `vclaim:${v.id}`;
@@ -385,10 +390,23 @@ async function prepareVideoSlot(a: VideoSlotArgs): Promise<PrepareResult> {
     const picked = chosen;
     const publicBase = env("PUBLIC_BASE_URL").replace(/\/$/, "");
     const coverUrl = publicBase ? `${publicBase}/covers/${picked.id}.jpg` : undefined;
-    const res = await meta.inChannel(ch, () => meta.scheduleVideo({ fileUrl, description: caption, title: picked.title, publishAt: at, coverUrl }));
+    // Đánh dấu TRƯỚC khi gửi: máy chủ bị cắt ngang hay mất phản hồi thì video này cũng không bị gửi lần hai.
+    await setVideoState(picked.id, { status: "scheduled", slot, date, fbVideoId: "", at: now() });
+    let res: Awaited<ReturnType<typeof meta.scheduleVideo>>;
+    try {
+      res = await meta.inChannel(ch, () => meta.scheduleVideo({ fileUrl, description: caption, title: picked.title, publishAt: at, coverUrl }));
+    } catch (e) {
+      if (meta.isDefiniteRejection(e)) { await clearVideoState(picked.id); throw e; } // Facebook từ chối -> lượt sau thử lại được
+      const reason = `Không rõ Facebook đã nhận video hay chưa (${(e as Error).message}). Hệ thống KHÔNG tự gửi lại để tránh đăng trùng – kiểm tra trong Meta Business Suite.`;
+      await savePost({ ...base, ...common, status: "failed", error: reason } as Post); // giữ khoá khung giờ
+      await log("error", "prepare", `[${slot}] ${date} ${reason}`);
+      await notify("error", `Kiểm tra Facebook: ${label} ${date}`, `${picked.fileName}\n${reason}`, `vunknown:${picked.id}`);
+      return { status: "failed", reason };
+    }
     if (res.cover === "none") await log("warn", "prepare", `[${slot}] ${picked.id}: chưa gắn được ảnh bìa (thiếu public/covers/${picked.id}.jpg hoặc Facebook từ chối) – video dùng khung hình tự chọn`);
-    const stt = await meta.inChannel(ch, () => meta.getVideoState(res.videoId));
-    if (!stt.exists) return fail("failed", `Facebook nhận lệnh hẹn video nhưng không thấy video ${res.videoId}`, common);
+    // Facebook đã trả mã video -> coi là đã hẹn; chưa đọc lại được thì watchdog đối soát sau (không gửi lại)
+    const stt = await meta.inChannel(ch, () => meta.getVideoState(res.videoId)).catch(() => null);
+    if (!stt?.exists) await log("warn", "prepare", `[${slot}] ${picked.id}: chưa đọc lại được video ${res.videoId} trên Facebook`);
 
     const post: Post = { ...base, ...common, fbPostId: res.videoId, status: "scheduled" } as Post;
     await savePost(post);
@@ -565,9 +583,9 @@ Sửa biến trên Vercel rồi Redeploy.`, `token-mismatch:${ch}`); }
           await notify("info", `Đã đăng ${SLOTS[p.slot].label} ${p.date}`, `${p.title}\nVideo ID: ${fid}${v.permalink ? "\n" + v.permalink : ""}`);
         } else if (v.error || !v.exists || at.getTime() - due > 30 * 60000) {
           p.status = "failed"; p.error = v.error ?? (v.exists ? "Quá giờ 30 phút mà Facebook chưa đăng video" : "Video hẹn giờ không còn trên Facebook"); await savePost(p);
-          if (p.videoId) await setVideoState(p.videoId, { status: "retry", attempts: 1, reason: p.error, at: now() }); // cho phép thử lại ở lượt sau
+          // KHÔNG đưa về hàng chờ: Facebook có thể vẫn đăng muộn, gửi lại sẽ bị trùng
           report.push(`THẤT BẠI video ${p.slot} ${p.date}`);
-          await notify("error", `Đăng video thất bại ${SLOTS[p.slot].label} ${p.date}`, `${p.error}\nVideo ID: ${fid}. Video được đưa về hàng chờ để thử lại; hệ thống KHÔNG đăng bù trong khung giờ này.`, `postfail:${p.id}`);
+          await notify("error", `Đăng video thất bại ${SLOTS[p.slot].label} ${p.date}`, `${p.error}\nVideo ID: ${fid}. Hệ thống KHÔNG tự gửi lại video này để tránh đăng trùng; kiểm tra trong Meta Business Suite.`, `postfail:${p.id}`);
         }
         continue;
       }
