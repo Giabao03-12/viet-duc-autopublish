@@ -23,7 +23,7 @@ type Service = (typeof SERVICES)[number];
 const NAME: Record<Service, string> = { youtube: "YouTube", tiktok: "TikTok" };
 
 export interface BufferChannel { id: string; service: Service; name: string }
-type Rec = { state: "pending" | "queued" | "unknown"; postId?: string; dueAt: string };
+type Rec = { state: "pending" | "queued" | "unknown" | "sent"; postId?: string; dueAt: string; slotAt?: string; sentAt?: string };
 
 export const bufferConfigured = () => !!env("BUFFER_API_KEY");
 const recKey = (videoId: string, s: Service) => `buf:${videoId}:${s}`;
@@ -166,6 +166,51 @@ export async function syncCrossPosts(posts: Post[], now: Date = new Date()): Pro
 }
 
 const ytSlotKey = (dueAt: string) => `ytslot:${dueAt}`;
+const DAY = 86400000;
+const YT_GAP_MS = 3 * 60000; // Buffer đăng trễ ~1 phút -> chừa lề khi tính 24 giờ
+const YT_MAX_DELAY_MS = 60 * 60000; // phải lùi hơn 1 giờ thì bỏ khung, video sang khung sau
+const YT_MAX_RETRY = 3;
+
+/** Đối soát bài YouTube đã quá giờ: đăng được -> ghi giờ đăng thật; Buffer báo lỗi -> xoá bài lỗi và trả video về hàng chờ để đăng bù. */
+async function reconcileYoutube(now: Date): Promise<string[]> {
+  const store = getStore();
+  const out: string[] = [];
+  for (const v of loadQueue()) {
+    const key = recKey(v.id, "youtube");
+    const rec = await store.get<Rec>(key);
+    if (!rec || rec.state !== "queued" || !rec.postId) continue;
+    const age = now.getTime() - Date.parse(rec.dueAt);
+    if (age < 5 * 60000 || age > 7 * DAY) continue;
+    try {
+      const d = await gql<{ post: { status: string; sentAt?: string | null; error?: { message: string } | null } }>(
+        `query($input: PostInput!) { post(input: $input) { status sentAt error { message } } }`,
+        { input: { id: rec.postId } },
+      );
+      if (d.post.status === "sent") { await store.set(key, { ...rec, state: "sent", sentAt: d.post.sentAt ?? rec.dueAt } satisfies Rec); continue; }
+      if (d.post.status !== "error") continue;
+      const why = d.post.error?.message ?? "không rõ lý do";
+      const failKey = `ytfail:${v.id}`;
+      const fails = ((await store.get<number>(failKey)) ?? 0) + 1;
+      if (fails > YT_MAX_RETRY) {
+        await notify("error", "YouTube đăng lỗi nhiều lần", `${v.fileName}\n${why}\nKiểm tra trong Buffer.`, `ytfail:${v.id}`);
+        continue;
+      }
+      const del = await gql<{ deletePost: { __typename: string } }>(
+        `mutation($input: DeletePostInput!) { deletePost(input: $input) { __typename } }`,
+        { input: { id: rec.postId } },
+      );
+      if (del.deletePost.__typename !== "DeletePostSuccess") throw new Error(del.deletePost.__typename); // còn bài lỗi thì chưa gửi lại
+      await store.set(failKey, fails);
+      await store.del(key);
+      await store.del(ytSlotKey(rec.slotAt ?? rec.dueAt));
+      out.push(`YouTube: ${v.fileName} bị lỗi (${why}) – xếp đăng bù`);
+      await log("warn", "buffer", `YouTube ${v.fileName} lỗi: ${why} – xếp đăng bù (lần ${fails})`);
+    } catch (e) {
+      await log("warn", "buffer", `Không đối soát được YouTube ${v.fileName}: ${(e as Error).message}`);
+    }
+  }
+  return out;
+}
 
 /**
  * Hàng chờ riêng của YouTube: mỗi khung YouTube sắp tới (trong 24h) còn trống -> lấy video CŨ NHẤT trong Drive chưa lên YouTube.
@@ -176,24 +221,31 @@ export async function fillYoutubeSlots(now: Date = new Date()): Promise<string[]
   const out: string[] = [];
   try {
     const store = getStore();
+    out.push(...(await reconcileYoutube(now)));
     const queue = loadQueue();
     const recs = new Map<string, Rec>();
     for (const v of queue) { const r = await store.get<Rec>(recKey(v.id, "youtube")); if (r) recs.set(v.id, r); }
-    const taken = new Set([...recs.values()].map((r) => Date.parse(r.dueAt)));
+    const taken = new Set([...recs.values()].map((r) => Date.parse(r.slotAt ?? r.dueAt)));
+    const times = [...recs.values()].map((r) => Date.parse(r.sentAt ?? r.dueAt)); // giờ đăng thật/đã hẹn, để tính giới hạn 24 giờ
     const free = youtubeSlots()
       .map((slot) => ({ slot, ...nextSlotInstant(now, slot) }))
       .filter((x) => !taken.has(x.at.getTime()) && (x.at.getTime() - now.getTime()) / 60000 >= MIN_LEAD_MIN)
       .sort((a, b) => a.at.getTime() - b.at.getTime());
-    if (!free.length) return ["YouTube: các khung sắp tới đã hẹn đủ"];
+    if (!free.length) return [...out, "YouTube: các khung sắp tới đã hẹn đủ"];
     const candidates = queue.filter((v) => Date.parse(v.createdTime) >= Date.parse(YT_QUEUE_FROM) && !YT_ALREADY_POSTED.includes(v.id) && !recs.has(v.id));
-    if (!candidates.length) return ["YouTube: không còn video nào trong Drive chưa đăng"];
+    if (!candidates.length) return [...out, "YouTube: không còn video nào trong Drive chưa đăng"];
     const { channels, problems } = await listChannels();
     const ch = channels.find((c) => c.service === "youtube");
-    if (!ch) return problems.filter((x) => x.includes(NAME.youtube)).map((x) => `Buffer: ${x}`);
+    if (!ch) return [...out, ...problems.filter((x) => x.includes(NAME.youtube)).map((x) => `Buffer: ${x}`)];
 
     for (const { slot, date, at } of free) {
-      const dueAt = at.toISOString();
-      if (!(await store.setnx(ytSlotKey(dueAt), slot, 4 * 86400))) continue; // lượt khác đã/đang hẹn khung này
+      // YouTube chỉ cho 2 bài trong 24 giờ liền: chưa đủ thì lùi giờ, lùi quá lâu thì bỏ khung
+      const second = times.filter((x) => x <= at.getTime() + YT_MAX_DELAY_MS).sort((a, b) => b - a)[1];
+      const need = second === undefined ? 0 : second + DAY + YT_GAP_MS;
+      if (need - at.getTime() > YT_MAX_DELAY_MS) { out.push(`YouTube: bỏ khung ${slot} ${date} vì chưa đủ 24 giờ – video đăng ở khung sau`); continue; }
+      const slotAt = at.toISOString();
+      const dueAt = new Date(Math.max(at.getTime(), need)).toISOString();
+      if (!(await store.setnx(ytSlotKey(slotAt), slot, 4 * 86400))) continue; // lượt khác đã/đang hẹn khung này
       let keepSlot = false;
       let stop = false;
       let rejected = 0;
@@ -209,7 +261,8 @@ export async function fillYoutubeSlots(now: Date = new Date()): Promise<string[]
         const label = `${NAME.youtube} ${slot} ${date}: ${v.fileName}`;
         try {
           const postId = await createPost(ch, { publishAt: dueAt, caption: videoCaption(v), title: v.title, driveFileId: v.driveFileId });
-          await store.set(key, { state: "queued", postId, dueAt } satisfies Rec);
+          await store.set(key, { state: "queued", postId, dueAt, slotAt } satisfies Rec);
+          times.push(Date.parse(dueAt));
           keepSlot = true;
           out.push(`Đã hẹn ${label}`);
           await log("info", "buffer", `Đã hẹn ${label} (${postId})`);
@@ -217,7 +270,7 @@ export async function fillYoutubeSlots(now: Date = new Date()): Promise<string[]
           const msg = (e as Error).message;
           await log("error", "buffer", `${label}: ${msg}`);
           if (!(e instanceof Rejected)) {
-            await store.set(key, { state: "unknown", dueAt } satisfies Rec);
+            await store.set(key, { state: "unknown", dueAt, slotAt } satisfies Rec);
             keepSlot = true;
             out.push(`KHÔNG RÕ kết quả ${label} – kiểm tra trong Buffer (${msg})`);
             await notify("error", "Kiểm tra Buffer: YouTube", `${label}\nKhông rõ Buffer đã nhận bài hay chưa (${msg}). Hệ thống không tự gửi lại để tránh đăng trùng.`, `buffer-unknown:${v.id}:youtube`);
@@ -237,7 +290,7 @@ export async function fillYoutubeSlots(now: Date = new Date()): Promise<string[]
         }
         break;
       }
-      if (!keepSlot) await store.del(ytSlotKey(dueAt));
+      if (!keepSlot) await store.del(ytSlotKey(slotAt));
       if (stop) break;
     }
   } catch (e) {
@@ -325,7 +378,7 @@ export async function removeCrossPosts(videoId: string, label: string, services:
       );
       if (d.deletePost.__typename !== "DeletePostSuccess") throw new Error(d.deletePost.__typename);
       await store.del(recKey(videoId, s));
-      if (s === "youtube") await store.del(ytSlotKey(rec.dueAt));
+      if (s === "youtube") await store.del(ytSlotKey(rec.slotAt ?? rec.dueAt));
       await log("info", "buffer", `Đã huỷ ${NAME[s]}: ${label}`);
     } catch (e) {
       const msg = (e as Error).message;

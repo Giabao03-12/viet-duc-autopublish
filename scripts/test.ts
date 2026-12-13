@@ -236,10 +236,12 @@ async function main() {
       const realFetch = globalThis.fetch;
       const sent: any[] = [];
       let mode: "ok" | "limit" | "network" | "daily" = "ok";
+      let ytStatus: { status: string; sentAt?: string; error?: { message: string } } = { status: "scheduled" };
       const reply = (data: unknown) => new Response(JSON.stringify({ data }), { status: 200 });
       globalThis.fetch = (async (url: any, init: any) => {
         if (String(url) !== "https://api.buffer.com") return realFetch(url, init);
         const body = JSON.parse(init.body);
+        if (body.query.includes("{ post(input")) return reply({ post: ytStatus });
         if (body.query.includes("account")) return reply({ account: { organizations: [{ id: "o1" }] } });
         if (body.query.includes("channels(")) return reply({ channels: [
           { id: "yt", name: "YT", service: "youtube", isDisconnected: false, isLocked: false },
@@ -299,6 +301,19 @@ async function main() {
         t("TikTok đăng bù: 13:00 và 15:00 giờ VN (06:00 và 08:00 UTC)", bf === "tt@06:00,tt@08:00", bf);
         const nb2 = sent.length; await backfillTiktok(new Date("2032-06-01T03:05:00Z"));
         t("TikTok đăng bù: chạy lại không đăng trùng", sent.length === nb2);
+        // YouTube: chưa đủ 24 giờ thì lùi giờ; bài lỗi thì đăng bù
+        setVideoQueueForTest([y("g1", "2026-12-01T01:00:00Z"), y("g2", "2026-12-02T00:00:00Z"), y("g3", "2026-12-03T00:00:00Z")]);
+        await getStore().set("buf:g1:youtube", { state: "sent", dueAt: "2033-01-01T04:30:00.000Z", sentAt: "2033-01-01T04:31:00.000Z" });
+        await getStore().set("buf:g2:youtube", { state: "queued", postId: "x2", dueAt: "2033-01-01T12:30:00.000Z" });
+        ytStatus = { status: "sent", sentAt: "2033-01-01T12:31:00.000Z" };
+        const ng = sent.length; await fillYoutubeSlots(new Date("2033-01-01T23:00:00Z"));
+        const g = sent.slice(ng).map((x) => x.variables.input.dueAt).join(",");
+        t("YouTube: chưa đủ 24 giờ thì lùi giờ đăng (11:30 -> sau bài hôm trước 24 giờ)", g === "2033-01-02T04:34:00.000Z", g);
+        ytStatus = { status: "error", error: { message: "daily posting limit" } };
+        const ne = sent.length; await fillYoutubeSlots(new Date("2033-01-02T06:00:00Z"));
+        const redo = sent.slice(ne);
+        t("YouTube: bài lỗi được xoá và đăng bù ở khung kế tiếp", redo.some((x) => x.query.includes("deletePost")) && redo.some((x) => x.variables.input.assets?.[0].video.url.includes("F-g3") && x.variables.input.dueAt.startsWith("2033-01-02T12:3")), JSON.stringify(redo.map((x) => x.variables.input.dueAt ?? "del")));
+        ytStatus = { status: "scheduled" };
         setVideoQueueForTest(saved);
       } finally {
         globalThis.fetch = realFetch;
