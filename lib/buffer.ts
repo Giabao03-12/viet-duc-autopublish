@@ -167,8 +167,8 @@ export async function syncCrossPosts(posts: Post[], now: Date = new Date()): Pro
 
 const ytSlotKey = (dueAt: string) => `ytslot:${dueAt}`;
 const DAY = 86400000;
-const YT_GAP_MS = 3 * 60000; // Buffer đăng trễ ~1 phút -> chừa lề khi tính 24 giờ
-const YT_MAX_DELAY_MS = 60 * 60000; // phải lùi hơn 1 giờ thì bỏ khung, video sang khung sau
+// Thực tế: cách đúng 24 giờ + 3 phút vẫn bị báo "vượt giới hạn" -> chừa lề 20 phút; giờ đăng trôi dần (không cố định) để mỗi ngày luôn đủ 2 video
+const YT_GAP_MS = 20 * 60000;
 const YT_MAX_RETRY = 3;
 
 /** Đối soát bài YouTube đã quá giờ: đăng được -> ghi giờ đăng thật; Buffer báo lỗi -> xoá bài lỗi và trả video về hàng chờ để đăng bù. */
@@ -239,10 +239,9 @@ export async function fillYoutubeSlots(now: Date = new Date()): Promise<string[]
     if (!ch) return [...out, ...problems.filter((x) => x.includes(NAME.youtube)).map((x) => `Buffer: ${x}`)];
 
     for (const { slot, date, at } of free) {
-      // YouTube chỉ cho 2 bài trong 24 giờ liền: chưa đủ thì lùi giờ, lùi quá lâu thì bỏ khung
-      const second = times.filter((x) => x <= at.getTime() + YT_MAX_DELAY_MS).sort((a, b) => b - a)[1];
+      // YouTube chỉ cho 2 bài trong 24 giờ liền: bài mới phải cách bài thứ hai gần nhất > 24 giờ (giờ đăng lùi dần, không cố định)
+      const second = [...times].sort((a, b) => b - a)[1];
       const need = second === undefined ? 0 : second + DAY + YT_GAP_MS;
-      if (need - at.getTime() > YT_MAX_DELAY_MS) { out.push(`YouTube: bỏ khung ${slot} ${date} vì chưa đủ 24 giờ – video đăng ở khung sau`); continue; }
       const slotAt = at.toISOString();
       const dueAt = new Date(Math.max(at.getTime(), need)).toISOString();
       if (!(await store.setnx(ytSlotKey(slotAt), slot, 4 * 86400))) continue; // lượt khác đã/đang hẹn khung này

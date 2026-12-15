@@ -308,7 +308,7 @@ async function main() {
         ytStatus = { status: "sent", sentAt: "2033-01-01T12:31:00.000Z" };
         const ng = sent.length; await fillYoutubeSlots(new Date("2033-01-01T23:00:00Z"));
         const g = sent.slice(ng).map((x) => x.variables.input.dueAt).join(",");
-        t("YouTube: chưa đủ 24 giờ thì lùi giờ đăng (11:30 -> sau bài hôm trước 24 giờ)", g === "2033-01-02T04:34:00.000Z", g);
+        t("YouTube: chưa đủ 24 giờ thì lùi giờ đăng (11:30 -> sau bài thứ hai gần nhất 24 giờ + 20 phút)", g === "2033-01-02T04:51:00.000Z", g);
         ytStatus = { status: "error", error: { message: "daily posting limit" } };
         const ne = sent.length; await fillYoutubeSlots(new Date("2033-01-02T06:00:00Z"));
         const redo = sent.slice(ne);
