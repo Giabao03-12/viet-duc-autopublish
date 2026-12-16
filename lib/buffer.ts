@@ -9,7 +9,7 @@
  */
 import { approvedClaims } from "./catalog";
 import { checkContent } from "./compliance";
-import { MIN_LEAD_MIN, SLOTS, TIKTOK_BACKFILL, TZ_OFFSET_MIN, YT_ALREADY_POSTED, YT_QUEUE_FROM, env, ictParts } from "./config";
+import { MIN_LEAD_MIN, SLOTS, TIKTOK_BACKFILL, TZ_OFFSET_MIN, YT_ALREADY_POSTED, YT_HOLD, YT_QUEUE_FROM, env, ictParts } from "./config";
 import { nextSlotInstant } from "./config";
 import { log } from "./log";
 import { notify } from "./notify";
@@ -191,7 +191,7 @@ async function reconcileYoutube(now: Date): Promise<string[]> {
       const why = d.post.error?.message ?? "không rõ lý do";
       const failKey = `ytfail:${v.id}`;
       const fails = ((await store.get<number>(failKey)) ?? 0) + 1;
-      if (fails > YT_MAX_RETRY) {
+      if (fails > YT_MAX_RETRY && !YT_HOLD.includes(v.id)) { // video đang gác: luôn dọn bài lỗi
         await notify("error", "YouTube đăng lỗi nhiều lần", `${v.fileName}\n${why}\nKiểm tra trong Buffer.`, `ytfail:${v.id}`);
         continue;
       }
@@ -203,7 +203,7 @@ async function reconcileYoutube(now: Date): Promise<string[]> {
       await store.set(failKey, fails);
       await store.del(key);
       await store.del(ytSlotKey(rec.slotAt ?? rec.dueAt));
-      out.push(`YouTube: ${v.fileName} bị lỗi (${why}) – xếp đăng bù`);
+      out.push(`YouTube: ${v.fileName} bị lỗi (${why}) – ${YT_HOLD.includes(v.id) ? "tạm gác" : "xếp đăng bù"}`);
       await log("warn", "buffer", `YouTube ${v.fileName} lỗi: ${why} – xếp đăng bù (lần ${fails})`);
     } catch (e) {
       await log("warn", "buffer", `Không đối soát được YouTube ${v.fileName}: ${(e as Error).message}`);
@@ -232,7 +232,7 @@ export async function fillYoutubeSlots(now: Date = new Date()): Promise<string[]
       .filter((x) => !taken.has(x.at.getTime()) && (x.at.getTime() - now.getTime()) / 60000 >= MIN_LEAD_MIN)
       .sort((a, b) => a.at.getTime() - b.at.getTime());
     if (!free.length) return [...out, "YouTube: các khung sắp tới đã hẹn đủ"];
-    const candidates = queue.filter((v) => Date.parse(v.createdTime) >= Date.parse(YT_QUEUE_FROM) && !YT_ALREADY_POSTED.includes(v.id) && !recs.has(v.id));
+    const candidates = queue.filter((v) => Date.parse(v.createdTime) >= Date.parse(YT_QUEUE_FROM) && !YT_ALREADY_POSTED.includes(v.id) && !YT_HOLD.includes(v.id) && !recs.has(v.id));
     if (!candidates.length) return [...out, "YouTube: không còn video nào trong Drive chưa đăng"];
     const { channels, problems } = await listChannels();
     const ch = channels.find((c) => c.service === "youtube");
