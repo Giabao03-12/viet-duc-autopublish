@@ -36,7 +36,7 @@ export const YT_QUEUE_FROM = "2026-11-30T13:14:00Z"; // từ video 52; các vide
 /** Đã có trên kênh YouTube trước khi tách hàng chờ (đối chiếu kênh công khai 04/12/2026) – không đăng lại. */
 /** Tạm gác khỏi YouTube (lỗi "vượt giới hạn" nhiều lần liên tiếp) để thử xem lỗi do video hay do kênh. Bỏ khỏi danh sách này thì được đăng lại. */
 export const YT_HOLD = ["viet-duc-suc-khoe-76"];
-export const YT_ALREADY_POSTED = ["54", "55", "59", "63", "66", "68", "76", "81"].map((n) => `viet-duc-suc-khoe-${n}`);
+export const YT_ALREADY_POSTED = ["54", "55", "59", "63", "66", "68", "76", "81", "86"].map((n) => `viet-duc-suc-khoe-${n}`);
 
 /** Video đã đăng Facebook từ trước khi nối Buffer nên chưa lên TikTok – đăng bù (chủ page đồng ý 07/12/2026). Mỗi video một giờ VN (HH:MM), tránh khung của video khác. */
 export const TIKTOK_BACKFILL: { id: string; at: string }[] = [
