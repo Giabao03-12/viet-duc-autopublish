@@ -40,8 +40,8 @@ export const YT_ALREADY_POSTED = ["54", "55", "59", "63", "66", "68", "76", "81"
 
 /** Video đã đăng Facebook từ trước khi nối Buffer nên chưa lên TikTok – đăng bù (chủ page đồng ý 07/12/2026). Mỗi video một giờ VN (HH:MM), tránh khung của video khác. */
 export const TIKTOK_BACKFILL: { id: string; at: string }[] = [
-  { id: "viet-duc-suc-khoe-56", at: "13:00" },
-  { id: "viet-duc-suc-khoe-57", at: "15:00" },
+  { id: "viet-duc-suc-khoe-82", at: "13:00" },
+  { id: "viet-duc-suc-khoe-86", at: "15:00" },
 ];
 
 export const BRAND = {

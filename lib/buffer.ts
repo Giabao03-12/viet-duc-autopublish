@@ -311,7 +311,9 @@ export async function backfillTiktok(now: Date = new Date()): Promise<string[]> 
     const todo: { v: (typeof queue)[number]; dueAt: string }[] = [];
     for (const b of TIKTOK_BACKFILL) {
       const v = queue.find((x) => x.id === b.id);
-      if (!v || (await store.get(recKey(v.id, "tiktok")))) continue;
+      if (!v) continue;
+      const old = (await store.get(recKey(v.id, "tiktok"))) as Rec | null;
+      if (old) { out.push(`TikTok đăng bù bỏ qua ${v.id}: đã có bản ghi ${old.state} (${old.dueAt})`); continue; }
       const [hh, mm] = b.at.split(":").map(Number);
       const day = ictParts(now).date;
       let at = new Date(Date.parse(`${day}T00:00:00Z`) + (hh * 60 + mm - TZ_OFFSET_MIN) * 60000);
