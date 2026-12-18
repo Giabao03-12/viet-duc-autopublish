@@ -44,6 +44,9 @@ export const TIKTOK_BACKFILL: { id: string; at: string }[] = [
   { id: "viet-duc-suc-khoe-86", at: "15:00" },
 ];
 
+/** 6 bài ảnh + bình luận mỗi ngày cho Sống Khỏe (chủ page yêu cầu 18/12/2026). Giờ VN; cron Vercel Hobby có thể lệch trong vòng 1 giờ sau mốc này. */
+export const DAILY_POST_HOURS = [6, 9, 12, 15, 18, 21];
+
 export const BRAND = {
   name: "Việt Đức – Sống Khỏe",
   handle: "VIỆT ĐỨC • SỐNG KHỎE",

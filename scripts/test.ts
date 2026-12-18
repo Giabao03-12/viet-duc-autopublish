@@ -368,6 +368,24 @@ async function main() {
     t("Watchdog: bài 'thất bại' nhầm trong 24h -> tự sửa thành posted", (await gp("wd-failed"))?.status === "posted" && !(await gp("wd-failed"))?.error);
   }
 
+  // ── Bài ảnh + bình luận mỗi ngày (Sống Khỏe) ──
+  {
+    const { runDailyPost, composeComment, composeMessage, dailyPostsFor } = await import("../lib/dailyposts");
+    const day = new Date("2026-12-18T05:00:00Z"); // 12:00 VN
+    await saveSettings({ autoEnabled: true, updatedAt: new Date().toISOString(), updatedBy: "test" });
+    t("Có đủ 6 bài ngày 18/12", dailyPostsFor("2026-12-18").length === 6);
+    t("Mọi bài đều có ảnh + 5–6 bình luận", dailyPostsFor("2026-12-18").every((p) => p.image && p.message && p.comments.length >= 5 && p.comments.length <= 6));
+    t("Bài chính có câu thông tin tham khảo", /không thay thế tư vấn y khoa/.test(composeMessage(dailyPostsFor("2026-12-18")[0])));
+    t("Bình luận nhắc sản phẩm có câu 'không phải là thuốc'", /không phải là thuốc/.test(composeComment("Việt Đức cũng quan tâm đến chất xơ hòa tan Inulin Fuji FF.")));
+    t("Bình luận thường không gắn thêm câu", !/không phải là thuốc/.test(composeComment("Đi bộ nhẹ nhàng sau bữa ăn.")));
+    const r1 = await runDailyPost(1, day);
+    t("Đăng bài 1 + 5 bình luận", r1.status === "posted" && /bình luận 5\/5/.test(r1.detail ?? ""), JSON.stringify(r1));
+    const r2 = await runDailyPost(1, day);
+    t("Chạy lại cùng giờ không đăng trùng", r2.status === "already", JSON.stringify(r2));
+    const r3 = await runDailyPost(2, new Date("2026-12-19T05:00:00Z"));
+    t("Ngày chưa có nội dung thì bỏ qua", r3.status === "no-content", JSON.stringify(r3));
+  }
+
   console.log(`\n${pass} PASS / ${failN} FAIL`);
   process.exit(failN ? 1 : 0);
 }

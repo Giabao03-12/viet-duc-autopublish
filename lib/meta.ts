@@ -236,6 +236,12 @@ export async function getVideoState(id: string): Promise<VideoState> {
   }
 }
 
+/** Page tự bình luận dưới một bài đã đăng (cần quyền pages_manage_engagement). */
+export async function commentOn(postId: string, message: string): Promise<{ id: string }> {
+  if (isMockMeta()) return { id: `MOCKC_${postId}_${Date.now()}` };
+  return graph<{ id: string }>("POST", `/${postId}/comments`, { message });
+}
+
 /** Đăng ngay – CHỈ dùng cho bài đăng thử có xác nhận của chủ page. */
 export async function publishPhotoNow(opts: { imageUrl: string; message: string }): Promise<PublishResult> {
   if (isMockMeta()) return { fbPostId: `MOCK_${pageId() || "page"}_NOW_${Date.now()}` };
