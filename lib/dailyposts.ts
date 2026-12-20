@@ -8,11 +8,11 @@ import { notify } from "./notify";
 import { getStore } from "./store";
 
 /**
- * 6 bài ảnh + 5-6 bình luận mỗi ngày cho Sống Khỏe (nội dung do chủ page soạn trong ChatGPT, ảnh minh hoạ nằm ở public/posts).
- * Cron gọi runDailyPost(n) vào giờ thứ n: đăng ngay bài ảnh, rồi Page tự bình luận từng ý dưới bài.
+ * 6 bài + 5-6 bình luận mỗi ngày cho Sống Khỏe (nội dung soạn trong ChatGPT). Mặc định chỉ đăng chữ; có "image" thì đăng kèm ảnh trong public/posts.
+ * Cron gọi runDailyPost(n) vào giờ thứ n: đăng ngay bài, rồi Page tự bình luận từng ý dưới bài.
  * Chống đăng trùng: ghi trạng thái vào Redis TRƯỚC khi gọi Facebook; kết quả không rõ thì KHÔNG tự gửi lại.
  */
-export interface DailyPost { image: string; message: string; comments: string[] }
+export interface DailyPost { image?: string; message: string; comments: string[] }
 const FILE = postsFile as unknown as Record<string, DailyPost[]>;
 
 type Rec =
@@ -42,7 +42,7 @@ async function postComments(date: string, n: number, postId: string, p: DailyPos
       await store.set(recKey(date, n), { state: "posted", at: new Date().toISOString(), postId, done } satisfies Rec);
     } catch (e) {
       await log("error", "dailypost", `Bình luận ${i + 1}/${p.comments.length} của bài ${n} (${date}) lỗi: ${(e as Error).message}`);
-      await notify("error", "Bình luận dưới bài ảnh bị lỗi", `Bài ${n} ngày ${date}: bình luận ${i + 1}/${p.comments.length} không đăng được (${(e as Error).message}). Hệ thống sẽ thử tiếp ở lượt sau.`, `dp-comment:${date}:${n}`);
+      await notify("error", "Bình luận dưới bài hằng ngày bị lỗi", `Bài ${n} ngày ${date}: bình luận ${i + 1}/${p.comments.length} không đăng được (${(e as Error).message}). Hệ thống sẽ thử tiếp ở lượt sau.`, `dp-comment:${date}:${n}`);
       break;
     }
   }
@@ -81,27 +81,32 @@ export async function runDailyPost(n: number, now: Date = new Date()): Promise<{
     return { status: "already", detail: old.state };
   }
 
-  const base = env("PUBLIC_BASE_URL").replace(/\/$/, "");
-  if (!base) return { status: "failed", detail: "Thiếu PUBLIC_BASE_URL" };
-  const imageUrl = `${base}/posts/${p.image}`;
-  if (!isMockMeta() && env("SKIP_IMAGE_CHECK") !== "1") {
-    try {
-      const r = await fetch(imageUrl, { cache: "no-store" });
-      if (!r.ok || !(r.headers.get("content-type") ?? "").startsWith("image/")) throw new Error(`HTTP ${r.status}`);
-    } catch (e) {
-      await notify("error", "Ảnh bài đăng không truy cập được", `Bài ${n} ngày ${date}: ${imageUrl} (${(e as Error).message})`, `dp-img:${date}:${n}`);
-      return { status: "failed", detail: `Ảnh không truy cập được: ${imageUrl}` };
+  let imageUrl = "";
+  if (p.image) {
+    const base = env("PUBLIC_BASE_URL").replace(/\/$/, "");
+    if (!base) return { status: "failed", detail: "Thiếu PUBLIC_BASE_URL" };
+    imageUrl = `${base}/posts/${p.image}`;
+    if (!isMockMeta() && env("SKIP_IMAGE_CHECK") !== "1") {
+      try {
+        const r = await fetch(imageUrl, { cache: "no-store" });
+        if (!r.ok || !(r.headers.get("content-type") ?? "").startsWith("image/")) throw new Error(`HTTP ${r.status}`);
+      } catch (e) {
+        await notify("error", "Ảnh bài đăng không truy cập được", `Bài ${n} ngày ${date}: ${imageUrl} (${(e as Error).message})`, `dp-img:${date}:${n}`);
+        return { status: "failed", detail: `Ảnh không truy cập được: ${imageUrl}` };
+      }
     }
+  }
+  if (!isMockMeta()) {
     const th = await meta.inChannel("sk", () => meta.tokenHealth());
     if (th.scopes.length && !th.scopes.includes("pages_manage_engagement")) {
-      await notify("error", "Token Facebook thiếu quyền bình luận", `Token Sống Khỏe không có quyền pages_manage_engagement nên chưa đăng bài ảnh ngày ${date} (tránh đăng bài mà không bình luận được).`, "dp-scope");
+      await notify("error", "Token Facebook thiếu quyền bình luận", `Token Sống Khỏe không có quyền pages_manage_engagement nên chưa đăng bài ngày ${date} (tránh đăng bài mà không bình luận được).`, "dp-scope");
       return { status: "failed", detail: "Token thiếu pages_manage_engagement" };
     }
   }
 
   if (!(await store.setnx(key, { state: "pending", at: now.toISOString() } satisfies Rec, 900))) return { status: "busy" };
   try {
-    const res = await meta.inChannel("sk", () => meta.publishPhotoNow({ imageUrl, message: composeMessage(p) }));
+    const res = await meta.inChannel("sk", () => imageUrl ? meta.publishPhotoNow({ imageUrl, message: composeMessage(p) }) : meta.publishTextNow(composeMessage(p)));
     await store.set(key, { state: "posted", at: new Date().toISOString(), postId: res.fbPostId, done: 0 } satisfies Rec);
     await log("info", "dailypost", `Đã đăng bài ${n} ngày ${date}: ${res.fbPostId}`);
     const done = await postComments(date, n, res.fbPostId, p, 0);
@@ -111,12 +116,12 @@ export async function runDailyPost(n: number, now: Date = new Date()): Promise<{
     if (meta.isDefiniteRejection(e)) {
       await store.del(key);
       await log("error", "dailypost", `Facebook từ chối bài ${n} ngày ${date}: ${msg}`);
-      await notify("error", "Facebook từ chối bài ảnh", `Bài ${n} ngày ${date}: ${msg}`, `dp-reject:${date}:${n}`);
+      await notify("error", "Facebook từ chối bài hằng ngày", `Bài ${n} ngày ${date}: ${msg}`, `dp-reject:${date}:${n}`);
       return { status: "failed", detail: msg };
     }
     await store.set(key, { state: "unknown", at: new Date().toISOString(), detail: msg } satisfies Rec);
     await log("error", "dailypost", `Không rõ kết quả đăng bài ${n} ngày ${date}: ${msg}`);
-    await notify("error", "Kiểm tra Facebook: bài ảnh", `Bài ${n} ngày ${date}: không rõ Facebook đã đăng chưa (${msg}). Hệ thống KHÔNG tự gửi lại để tránh đăng trùng.`, `dp-unknown:${date}:${n}`);
+    await notify("error", "Kiểm tra Facebook: bài hằng ngày", `Bài ${n} ngày ${date}: không rõ Facebook đã đăng chưa (${msg}). Hệ thống KHÔNG tự gửi lại để tránh đăng trùng.`, `dp-unknown:${date}:${n}`);
     return { status: "unknown", detail: msg };
   }
 }

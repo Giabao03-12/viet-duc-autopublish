@@ -242,6 +242,13 @@ export async function commentOn(postId: string, message: string): Promise<{ id: 
   return graph<{ id: string }>("POST", `/${postId}/comments`, { message });
 }
 
+/** Đăng ngay một bài chỉ có chữ. */
+export async function publishTextNow(message: string): Promise<PublishResult> {
+  if (isMockMeta()) return { fbPostId: `MOCK_${pageId() || "page"}_TEXT_${Date.now()}` };
+  const j = await graph<{ id: string }>("POST", `/${pageId()}/feed`, { message });
+  return { fbPostId: j.id };
+}
+
 /** Đăng ngay – CHỈ dùng cho bài đăng thử có xác nhận của chủ page. */
 export async function publishPhotoNow(opts: { imageUrl: string; message: string }): Promise<PublishResult> {
   if (isMockMeta()) return { fbPostId: `MOCK_${pageId() || "page"}_NOW_${Date.now()}` };
