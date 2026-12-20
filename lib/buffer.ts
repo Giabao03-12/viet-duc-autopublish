@@ -112,7 +112,7 @@ async function createPost(ch: BufferChannel, p: Pick<Post, "publishAt" | "captio
 export async function syncCrossPosts(posts: Post[], now: Date = new Date()): Promise<string[]> {
   if (!bufferConfigured()) return [];
   const due = posts
-    .filter((p) => p.kind === "video" && p.status === "scheduled" && !p.dryRun && p.videoId && p.driveFileId && Date.parse(p.publishAt) > now.getTime() + 5 * 60000)
+    .filter((p) => p.kind === "video" && p.channel !== "ktd" && p.status === "scheduled" && !p.dryRun && p.videoId && p.driveFileId && Date.parse(p.publishAt) > now.getTime() + 5 * 60000)
     .sort((a, b) => Date.parse(a.publishAt) - Date.parse(b.publishAt));
   if (!due.length) return ["Buffer: không có video sắp đăng"];
   const out: string[] = [];

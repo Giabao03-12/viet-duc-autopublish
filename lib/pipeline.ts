@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 import { backfillTiktok, cancelYoutube, fillYoutubeSlots, removeCrossPosts, syncCrossPosts } from "./buffer";
-import { ALL_SLOTS, BRAND, CHANNELS, MAX_REVISIONS, MIN_LEAD_MIN, SLOTS, channelConfigured, env, ictParts, nextSlotInstant, type ChannelId } from "./config";
+import { ALL_SLOTS, BRAND, CHANNELS, KTD_VIDEO_DELAY_MIN, MAX_REVISIONS, MIN_LEAD_MIN, SLOTS, channelConfigured, env, ictParts, nextSlotInstant, type ChannelId } from "./config";
 import { EDU_TOPICS, PRODUCT_TOPICS, PRODUCTS, approvedClaims, productById, type Product, type Topic } from "./catalog";
 import { buildFooter, checkContent } from "./compliance";
 import { reviewDraft, reviseDraft, writeDraft, type Draft, type DraftContext } from "./llm";
@@ -411,6 +411,7 @@ async function prepareVideoSlot(a: VideoSlotArgs): Promise<PrepareResult> {
     const post: Post = { ...base, ...common, fbPostId: res.videoId, status: "scheduled" } as Post;
     await savePost(post);
     await setVideoState(picked.id, { status: "scheduled", slot, date, fbVideoId: res.videoId, at: now() });
+    await mirrorToKtd([post], at0); // cùng video lên Khoẻ Trẻ Đẹp, trễ 10 phút
     await syncCrossPosts([post], at0); // TikTok qua Buffer (không ném lỗi; chưa cấu hình thì bỏ qua)
     const left = (await pendingVideos()).length;
     const s2 = await getSettings();
@@ -428,6 +429,53 @@ async function prepareVideoSlot(a: VideoSlotArgs): Promise<PrepareResult> {
   } finally {
     if (claimKey) await getStore().del(claimKey);
   }
+}
+
+// ───────────────────────── Video đăng lại lên Khoẻ Trẻ Đẹp ─────────────────────────
+const mirrorKey = (videoId: string) => `vktd:${videoId}`;
+/** Bản đăng lại của video trên Page Khoẻ Trẻ Đẹp (bản chính là Page Sống Khỏe). */
+const isMirror = (p: Post) => p.kind === "video" && p.channel === "ktd";
+const postLabel = (p: Post) => (isMirror(p) ? `Khoẻ Trẻ Đẹp – Video (khung ${p.slot.slice(0, 2)}:${p.slot.slice(2)} +${KTD_VIDEO_DELAY_MIN} phút)` : SLOTS[p.slot].label);
+
+/**
+ * Mỗi video đã hẹn trên Sống Khỏe được hẹn thêm trên Khoẻ Trẻ Đẹp, trễ 10 phút. Mỗi video chỉ đăng lại đúng 1 lần.
+ * TikTok/YouTube là tài khoản chung nên không đăng thêm. Không ném lỗi: bản chính đã hẹn xong.
+ */
+export async function mirrorToKtd(posts: Post[], at0: Date = new Date()): Promise<string[]> {
+  const out: string[] = [];
+  if (!channelConfigured("ktd") || !(await getSettings()).autoEnabled) return out;
+  for (const src of posts) {
+    if (src.kind !== "video" || src.channel !== "sk" || src.status !== "scheduled" || src.dryRun || !src.videoId || !src.driveFileId) continue;
+    const when = new Date(Date.parse(src.publishAt) + KTD_VIDEO_DELAY_MIN * 60000);
+    if ((when.getTime() - at0.getTime()) / 60000 < MIN_LEAD_MIN) continue; // đã qua giờ: không đăng bù
+    const key = mirrorKey(src.videoId);
+    if (!(await getStore().setnx(key, when.toISOString(), 60 * 86400))) continue;
+    const post: Post = { ...src, id: randomUUID(), channel: "ktd", publishAt: when.toISOString(), status: "scheduled", fbPostId: undefined, fbPermalink: undefined, error: undefined, createdAt: now(), updatedAt: now() };
+    try {
+      const match = await meta.inChannel("ktd", () => meta.checkTokenMatchesPage());
+      if (!match.ok) throw new meta.MetaError(190, undefined, match.detail);
+      if (await meta.inChannel("ktd", () => meta.hasVideoWithTitle(src.title))) { out.push(`${src.videoId}: đã có trên Khoẻ Trẻ Đẹp`); continue; }
+      const publicBase = env("PUBLIC_BASE_URL").replace(/\/$/, "");
+      const res = await meta.inChannel("ktd", () => meta.scheduleVideo({
+        fileUrl: driveDirectUrl(src.driveFileId!), description: src.caption, title: src.title, publishAt: when,
+        coverUrl: publicBase ? `${publicBase}/covers/${src.videoId}.jpg` : undefined,
+      }));
+      post.fbPostId = res.videoId;
+      await savePost(post);
+      await log("info", "mirror", `Khoẻ Trẻ Đẹp: đã hẹn ${src.topicLabel} lúc ${when.toISOString()}: ${res.videoId}`);
+      out.push(`Khoẻ Trẻ Đẹp ${src.slot} ${src.date}: đã hẹn`);
+    } catch (e) {
+      const msg = (e as Error).message;
+      // Facebook từ chối rõ ràng hoặc lỗi token -> lượt sau thử lại; không rõ đã nhận hay chưa -> KHÔNG gửi lại
+      const retry = meta.isDefiniteRejection(e) || (e instanceof meta.MetaError && e.isTokenError);
+      if (retry) await getStore().del(key);
+      await savePost({ ...post, status: "failed", error: msg });
+      await log("error", "mirror", `Khoẻ Trẻ Đẹp: không hẹn được ${src.topicLabel}: ${msg}`);
+      await notify("error", `Video chưa lên Khoẻ Trẻ Đẹp: ${src.topicLabel}`, retry ? `${msg}\nHệ thống sẽ thử lại.` : `${msg}\nKhông rõ Facebook đã nhận chưa – kiểm tra trong Meta Business Suite.`, `mirror:${src.videoId}`);
+      out.push(`Khoẻ Trẻ Đẹp ${src.slot} ${src.date}: lỗi ${msg}`);
+    }
+  }
+  return out;
 }
 
 // ───────────────────────── Đăng thử (cần xác nhận của chủ page) ─────────────────────────
@@ -455,7 +503,7 @@ export async function cancelScheduled(): Promise<number> {
   let n = 0;
   for (const p of posts) {
     if (p.status === "scheduled" && new Date(p.publishAt).getTime() > Date.now() && p.fbPostId) {
-      try { const fid = p.fbPostId; await meta.inChannel(p.channel, () => meta.deleteRemote(fid)); p.status = "cancelled"; await savePost(p); n++; await getStore().del(`slot:${p.date}:${p.slot}`); if (p.kind === "video" && p.videoId) { await clearVideoState(p.videoId); await removeCrossPosts(p.videoId, p.topicLabel); } }
+      try { const fid = p.fbPostId; await meta.inChannel(p.channel, () => meta.deleteRemote(fid)); p.status = "cancelled"; await savePost(p); n++; if (isMirror(p)) { await getStore().del(mirrorKey(p.videoId!)); continue; } await getStore().del(`slot:${p.date}:${p.slot}`); if (p.kind === "video" && p.videoId) { await clearVideoState(p.videoId); await removeCrossPosts(p.videoId, p.topicLabel); } }
       catch (e) { await log("error", "cancel", `Không huỷ được ${p.fbPostId}: ${(e as Error).message}`); }
     }
   }
@@ -473,6 +521,7 @@ export async function resetVideoSchedule(): Promise<string[]> {
         const fid = p.fbPostId;
         await meta.inChannel(p.channel, () => meta.deleteRemote(fid));
         p.status = "cancelled"; await savePost(p);
+        if (isMirror(p)) { await getStore().del(mirrorKey(p.videoId!)); out.push(`Đã huỷ Khoẻ Trẻ Đẹp ${p.slot} ${p.date}: ${p.topicLabel}`); continue; }
         await getStore().del(`slot:${p.date}:${p.slot}`);
         if (p.videoId) { await clearVideoState(p.videoId); await removeCrossPosts(p.videoId, p.topicLabel); }
         out.push(`Đã huỷ ${p.slot} ${p.date}: ${p.topicLabel}`);
@@ -538,6 +587,7 @@ export async function fillVideoSlots(at: Date = new Date()): Promise<string[]> {
       out.push(`${s} ${date}: ${r.status}${r.reason ? " – " + r.reason : ""}`);
     } catch (e) { out.push(`${s} ${date}: lỗi ${(e as Error).message}`); }
   }
+  out.push(...(await mirrorToKtd(await listPosts(60), at)));
   out.push(...(await syncCrossPosts(await listPosts(60), at)));
   out.push(...(await fillYoutubeSlots(at)));
   out.push(...(await backfillTiktok(at)));
@@ -578,14 +628,14 @@ Sửa biến trên Vercel rồi Redeploy.`, `token-mismatch:${ch}`); }
         const v = await meta.inChannel(p.channel, () => meta.getVideoState(fid));
         if (v.exists && v.published) {
           p.status = "posted"; p.fbPermalink = v.permalink; p.error = undefined; await savePost(p);
-          if (p.videoId) await setVideoState(p.videoId, { status: "posted", fbVideoId: fid, permalink: v.permalink, at: now() });
+          if (p.videoId && !isMirror(p)) await setVideoState(p.videoId, { status: "posted", fbVideoId: fid, permalink: v.permalink, at: now() });
           report.push(`Đã đăng video ${p.slot} ${p.date}`);
-          await notify("info", `Đã đăng ${SLOTS[p.slot].label} ${p.date}`, `${p.title}\nVideo ID: ${fid}${v.permalink ? "\n" + v.permalink : ""}`);
+          await notify("info", `Đã đăng ${postLabel(p)} ${p.date}`, `${p.title}\nVideo ID: ${fid}${v.permalink ? "\n" + v.permalink : ""}`);
         } else if (v.error || !v.exists || at.getTime() - due > 30 * 60000) {
           p.status = "failed"; p.error = v.error ?? (v.exists ? "Quá giờ 30 phút mà Facebook chưa đăng video" : "Video hẹn giờ không còn trên Facebook"); await savePost(p);
           // KHÔNG đưa về hàng chờ: Facebook có thể vẫn đăng muộn, gửi lại sẽ bị trùng
           report.push(`THẤT BẠI video ${p.slot} ${p.date}`);
-          await notify("error", `Đăng video thất bại ${SLOTS[p.slot].label} ${p.date}`, `${p.error}\nVideo ID: ${fid}. Hệ thống KHÔNG tự gửi lại video này để tránh đăng trùng; kiểm tra trong Meta Business Suite.`, `postfail:${p.id}`);
+          await notify("error", `Đăng video thất bại ${postLabel(p)} ${p.date}`, `${p.error}\nVideo ID: ${fid}. Hệ thống KHÔNG tự gửi lại video này để tránh đăng trùng; kiểm tra trong Meta Business Suite.`, `postfail:${p.id}`);
         }
         continue;
       }

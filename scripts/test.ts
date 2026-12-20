@@ -218,6 +218,19 @@ async function main() {
     t("Video 19:30 hẹn thành công, Page Sống Khỏe", a.status === "scheduled" && a.post?.kind === "video" && a.post.channel === "sk" && a.post.videoId === "v2", JSON.stringify([a.status, a.reason]));
     t("Giờ 19:30 VN = 12:30 UTC", a.post?.publishAt === "2026-11-20T12:30:00.000Z", a.post?.publishAt);
     {
+      // Đăng lại lên Khoẻ Trẻ Đẹp trễ 10 phút, đúng 1 lần
+      const { mirrorToKtd, listPosts } = await import("../lib/pipeline");
+      const old = process.env.META_PAGE_ACCESS_TOKEN;
+      process.env.META_PAGE_ACCESS_TOKEN = old || "test-ktd";
+      const made = await mirrorToKtd([a.post!], D);
+      const k = (await listPosts(10)).filter((p) => p.channel === "ktd" && p.videoId === "v2");
+      t("Video lên Khoẻ Trẻ Đẹp trễ 10 phút (19:40)", k.length === 1 && k[0].publishAt === "2026-11-20T12:40:00.000Z" && k[0].status === "scheduled", JSON.stringify([made, k.map((p) => p.publishAt)]));
+      await mirrorToKtd([a.post!], D);
+      t("Chạy lại không đăng trùng lên Khoẻ Trẻ Đẹp", (await listPosts(10)).filter((p) => p.channel === "ktd" && p.videoId === "v2").length === 1);
+      t("Bản đăng lại không tự nhân thêm", (await mirrorToKtd(k, D)).length === 0);
+      process.env.META_PAGE_ACCESS_TOKEN = old ?? "";
+    }
+    {
       const { SLOTS, ALL_SLOTS } = await import("../lib/config");
       const vs = ALL_SLOTS.filter((x) => SLOTS[x].kind === "video").map((x) => `${String(SLOTS[x].hour).padStart(2, "0")}:${String(SLOTS[x].minute).padStart(2, "0")}`).sort();
       t("Page Sống Khỏe có 6 khung video/ngày đúng giờ", vs.join(",") === "06:15,09:15,11:30,17:30,19:30,21:15", vs.join(","));

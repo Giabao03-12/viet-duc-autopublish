@@ -46,6 +46,9 @@ export const TIKTOK_BACKFILL: { id: string; at: string }[] = [
 ];
 
 /** Bài chữ + bình luận mỗi ngày: Sống Khỏe 6 bài (18/12/2026), Khoẻ Trẻ Đẹp 3 bài (20/12/2026). Giờ VN; cron Vercel Hobby có thể lệch trong vòng 1 giờ. */
+/** Video của Sống Khỏe đăng lại lên Khoẻ Trẻ Đẹp, trễ hơn 10 phút (chủ page 20/12/2026) → 6 video/ngày mỗi Page. */
+export const KTD_VIDEO_DELAY_MIN = 10;
+
 export const DAILY_POST_HOURS: Record<ChannelId, number[]> = { sk: [6, 9, 12, 15, 18, 21], ktd: [6, 12, 18] };
 
 export const BRAND = {

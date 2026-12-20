@@ -60,7 +60,7 @@ export default function Home() {
       <section style={{ ...card, borderColor: on ? "#0a7" : "#c8102e", borderWidth: 2 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           <div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: on ? "#085" : "#c8102e" }}>{on ? "● ĐANG BẬT – Khoẻ Trẻ Đẹp 3 bài/ngày · Sống Khỏe 6 video/ngày" : "● ĐANG TẮT – không đăng gì"}</div>
+            <div style={{ fontSize: 20, fontWeight: 800, color: on ? "#085" : "#c8102e" }}>{on ? "● ĐANG BẬT – Khoẻ Trẻ Đẹp 3 bài chữ + 6 video/ngày · Sống Khỏe 6 video/ngày" : "● ĐANG TẮT – không đăng gì"}</div>
             <div style={{ fontSize: 13, color: "#555" }}>Giờ Việt Nam (Asia/Ho_Chi_Minh), 7 ngày/tuần. Lưu trữ: {state.store}. Claim đã duyệt: {state.approvedClaims.join(", ") || "chưa có"}.</div>
           </div>
           {on ? (
@@ -133,7 +133,7 @@ export default function Home() {
             <tbody>
               {state.posts.map((p: Any) => (
                 <tr key={p.id} style={{ borderBottom: "1px solid #eee", verticalAlign: "top" }}>
-                  <td>{p.date}</td><td>{p.slot.slice(0, 2)}:{p.slot.slice(2)}</td><td>{p.channel === "sk" ? "Sống Khỏe" : "Khoẻ Trẻ Đẹp"}</td><td>{p.topicLabel}{p.dryRun ? " (thử)" : ""}</td>
+                  <td>{p.date}</td><td>{new Date(p.publishAt).toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" })}</td><td>{p.channel === "sk" ? "Sống Khỏe" : "Khoẻ Trẻ Đẹp"}</td><td>{p.topicLabel}{p.dryRun ? " (thử)" : ""}</td>
                   <td style={{ color: statusColor[p.status], fontWeight: 700 }}>{p.status}</td>
                   <td>{p.fbPermalink ? <a href={p.fbPermalink} target="_blank">{p.fbPostId}</a> : p.fbPostId ?? "—"}</td>
                   <td style={{ maxWidth: 260 }}>{p.error ?? ""}</td>
