@@ -28,7 +28,8 @@ export const SLOTS: Record<SlotId, { hour: number; minute: number; kind: SlotKin
   "2115": { hour: 21, minute: 15, kind: "video", channel: "sk", label: "21:15 Sống Khỏe – Video" },
 };
 /** Khung TẠM DỪNG theo yêu cầu chủ page (03/12/2026): Sống Khỏe không lên lịch bài ảnh nữa, chỉ đăng video. Bỏ khỏi danh sách để bật lại. */
-export const PAUSED_SLOTS: SlotId[] = ["0700", "1900"];
+/** 20/12/2026: Khoẻ Trẻ Đẹp bỏ 2 bài AI kèm ảnh (06:00, 18:00), thay bằng 3 bài chữ phông nền (DAILY_POST_HOURS.ktd). */
+export const PAUSED_SLOTS: SlotId[] = ["0600", "1800", "0700", "1900"];
 export const ALL_SLOTS = (Object.keys(SLOTS) as SlotId[]).filter((s) => !PAUSED_SLOTS.includes(s));
 
 /** YouTube có hàng chờ RIÊNG (chủ page 04/12/2026): video cũ nhất còn trong Drive chưa lên YouTube, không phụ thuộc Facebook/TikTok. */
@@ -44,8 +45,8 @@ export const TIKTOK_BACKFILL: { id: string; at: string }[] = [
   { id: "viet-duc-suc-khoe-86", at: "15:00" },
 ];
 
-/** 6 bài ảnh + bình luận mỗi ngày cho Sống Khỏe (chủ page yêu cầu 18/12/2026). Giờ VN; cron Vercel Hobby có thể lệch trong vòng 1 giờ sau mốc này. */
-export const DAILY_POST_HOURS = [6, 9, 12, 15, 18, 21];
+/** Bài chữ + bình luận mỗi ngày: Sống Khỏe 6 bài (18/12/2026), Khoẻ Trẻ Đẹp 3 bài (20/12/2026). Giờ VN; cron Vercel Hobby có thể lệch trong vòng 1 giờ. */
+export const DAILY_POST_HOURS: Record<ChannelId, number[]> = { sk: [6, 9, 12, 15, 18, 21], ktd: [6, 12, 18] };
 
 export const BRAND = {
   name: "Việt Đức – Sống Khỏe",

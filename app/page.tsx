@@ -60,7 +60,7 @@ export default function Home() {
       <section style={{ ...card, borderColor: on ? "#0a7" : "#c8102e", borderWidth: 2 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           <div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: on ? "#085" : "#c8102e" }}>{on ? "● ĐANG BẬT – Khoẻ Trẻ Đẹp 06:00 & 18:00 · Sống Khỏe 6 video/ngày" : "● ĐANG TẮT – không đăng gì"}</div>
+            <div style={{ fontSize: 20, fontWeight: 800, color: on ? "#085" : "#c8102e" }}>{on ? "● ĐANG BẬT – Khoẻ Trẻ Đẹp 3 bài/ngày · Sống Khỏe 6 video/ngày" : "● ĐANG TẮT – không đăng gì"}</div>
             <div style={{ fontSize: 13, color: "#555" }}>Giờ Việt Nam (Asia/Ho_Chi_Minh), 7 ngày/tuần. Lưu trữ: {state.store}. Claim đã duyệt: {state.approvedClaims.join(", ") || "chưa có"}.</div>
           </div>
           {on ? (
@@ -77,8 +77,6 @@ export default function Home() {
         <h2 style={{ fontSize: 17, marginTop: 0 }}>Kiểm tra trước khi kích hoạt</h2>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button style={btnGhost} disabled={!!busy} onClick={() => run("pre", async () => setPre(await api("/api/admin/preflight", {})))}>1. Kiểm tra kết nối &amp; cấu hình</button>
-          <button style={btnGhost} disabled={!!busy} onClick={() => run("d0600", async () => setDraft((await api("/api/admin/dry-run", { slot: "0600" })).post))}>2a. Thử 06:00 (Khoẻ Trẻ Đẹp)</button>
-          <button style={btnGhost} disabled={!!busy} onClick={() => run("d1800", async () => setDraft((await api("/api/admin/dry-run", { slot: "1800" })).post))}>2b. Thử 18:00 (Khoẻ Trẻ Đẹp)</button>
           <button style={btnGhost} disabled={!!busy} onClick={() => run("dvideo", async () => { const r = await api("/api/admin/dry-run", { slot: "1930" }); setDraft(r.post ?? null); if (!r.post) alert(r.reason ?? "Không có video trong hàng chờ"); else if (r.post.error) alert("Video chưa đăng được: " + r.post.error); })}>2e. Thử video (Sống Khỏe)</button>
           <button style={btn} disabled={!!busy} onClick={() => run("fill", async () => { const r = await api("/api/admin/fill-videos", {}); alert((r.report ?? []).join(String.fromCharCode(10)) || "Không có gì để làm"); })}>Lên lịch video ngay (6 khung/ngày)</button>
           <button style={btnGhost} disabled={!!busy} onClick={() => run("refill", async () => { if (!confirm("HUỶ các video đã hẹn giờ và xếp lại theo hàng chờ hiện tại?")) return; const r = await api("/api/admin/fill-videos", { reset: true }); alert((r.report ?? []).join(String.fromCharCode(10)) || "Không có gì để làm"); })}>Đặt lại lịch video (huỷ &amp; xếp lại)</button>

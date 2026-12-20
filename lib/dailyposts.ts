@@ -1,14 +1,15 @@
+import ktdFile from "../content/dailyposts-ktd.json";
 import postsFile from "../content/dailyposts.json";
 import { PRODUCTS } from "./catalog";
 import { fold } from "./compliance";
-import { BRAND, env, ictParts, isMockMeta } from "./config";
+import { BRAND, CHANNELS, env, ictParts, isMockMeta, type ChannelId } from "./config";
 import { log } from "./log";
 import * as meta from "./meta";
 import { notify } from "./notify";
 import { getStore } from "./store";
 
 /**
- * 6 bài + 5-6 bình luận mỗi ngày cho Sống Khỏe (nội dung soạn trong ChatGPT). Mặc định chỉ đăng chữ; có "image" thì đăng kèm ảnh trong public/posts.
+ * Bài + 5-6 bình luận mỗi ngày (nội dung soạn trong ChatGPT): Sống Khỏe 6 bài, Khoẻ Trẻ Đẹp 3 bài. Mặc định chỉ đăng chữ; có "image" thì đăng kèm ảnh trong public/posts.
  * Cron gọi runDailyPost(n) vào giờ thứ n: đăng ngay bài, rồi Page tự bình luận từng ý dưới bài.
  * Chống đăng trùng: ghi trạng thái vào Redis TRƯỚC khi gọi Facebook; kết quả không rõ thì KHÔNG tự gửi lại.
  */
@@ -17,14 +18,15 @@ import { getStore } from "./store";
  * Hệ thống KHÔNG đăng, chỉ tìm bài đã lên theo đúng câu chữ rồi bình luận.
  */
 export interface DailyPost { image?: string; manual?: boolean; message: string; comments: string[] }
-const FILE = postsFile as unknown as Record<string, DailyPost[]>;
+const FILES = { sk: postsFile, ktd: ktdFile } as unknown as Record<ChannelId, Record<string, DailyPost[]>>;
 
 type Rec =
   | { state: "pending"; at: string }
   | { state: "unknown"; at: string; detail: string }
   | { state: "posted"; at: string; postId: string; done: number };
 
-const recKey = (date: string, n: number) => `dp:${date}:${n}`;
+// Khoá của Sống Khỏe giữ nguyên dạng cũ để không đăng/bình luận lại những bài đã làm.
+const recKey = (ch: ChannelId, date: string, n: number) => (ch === "sk" ? `dp:${date}:${n}` : `dp:${ch}:${date}:${n}`);
 const PRODUCT_NAMES = () => PRODUCTS.flatMap((p) => [p.name, ...p.nameAliases]).concat(["Inulin Fuji", "Fuji FF"]).map(fold);
 
 /** Bài chính gắn lời nhắc thông tin tham khảo; bình luận có nhắc tên sản phẩm phải kèm câu "không phải là thuốc". */
@@ -34,19 +36,19 @@ export function composeComment(text: string): string {
   return PRODUCT_NAMES().some((n) => n && f.includes(n)) ? `${text}\n\n${BRAND.productDisclaimer}` : text;
 }
 
-export function dailyPostsFor(date: string): DailyPost[] { return FILE[date] ?? []; }
+export function dailyPostsFor(date: string, ch: ChannelId = "sk"): DailyPost[] { return FILES[ch][date] ?? []; }
 
-async function postComments(date: string, n: number, postId: string, p: DailyPost, from: number): Promise<number> {
+async function postComments(ch: ChannelId, date: string, n: number, postId: string, p: DailyPost, from: number): Promise<number> {
   const store = getStore();
   let done = from;
   for (let i = from; i < p.comments.length; i++) {
     try {
-      await meta.inChannel("sk", () => meta.commentOn(postId, composeComment(commentsOf(p)[i])));
+      await meta.inChannel(ch, () => meta.commentOn(postId, composeComment(commentsOf(p)[i])));
       done = i + 1;
-      await store.set(recKey(date, n), { state: "posted", at: new Date().toISOString(), postId, done } satisfies Rec);
+      await store.set(recKey(ch, date, n), { state: "posted", at: new Date().toISOString(), postId, done } satisfies Rec);
     } catch (e) {
-      await log("error", "dailypost", `Bình luận ${i + 1}/${p.comments.length} của bài ${n} (${date}) lỗi: ${(e as Error).message}`);
-      await notify("error", "Bình luận dưới bài hằng ngày bị lỗi", `Bài ${n} ngày ${date}: bình luận ${i + 1}/${p.comments.length} không đăng được (${(e as Error).message}). Hệ thống sẽ thử tiếp ở lượt sau.`, `dp-comment:${date}:${n}`);
+      await log("error", "dailypost", `Bình luận ${i + 1}/${p.comments.length} của bài ${n} (${date}, ${CHANNELS[ch].name}) lỗi: ${(e as Error).message}`);
+      await notify("error", "Bình luận dưới bài hằng ngày bị lỗi", `${CHANNELS[ch].name} – bài ${n} ngày ${date}: bình luận ${i + 1}/${p.comments.length} không đăng được (${(e as Error).message}). Hệ thống sẽ thử tiếp ở lượt sau.`, `dp-comment:${ch}:${date}:${n}`);
       break;
     }
   }
@@ -62,43 +64,43 @@ function commentsOf(p: DailyPost): string[] {
 const same = (s: string) => s.normalize("NFC").replace(/\s+/g, " ").trim();
 
 /** Tìm bài hẹn giờ đã lên trang rồi ghi nhận để bình luận. Chưa thấy thì lượt sau tìm tiếp. */
-async function adoptManual(date: string, n: number, p: DailyPost): Promise<string | null> {
-  const posts = await meta.inChannel("sk", () => meta.listPublished());
+async function adoptManual(ch: ChannelId, date: string, n: number, p: DailyPost): Promise<string | null> {
+  const posts = await meta.inChannel(ch, () => meta.listPublished());
   const hit = posts.find((x) => same(x.message ?? "") === same(p.message) && ictParts(new Date(x.created_time)).date === date);
   if (!hit) return null;
-  await getStore().set(recKey(date, n), { state: "posted", at: new Date().toISOString(), postId: hit.id, done: 0 } satisfies Rec);
+  await getStore().set(recKey(ch, date, n), { state: "posted", at: new Date().toISOString(), postId: hit.id, done: 0 } satisfies Rec);
   await log("info", "dailypost", `Thấy bài ${n} ngày ${date} đã lên: ${hit.id}`);
   return hit.id;
 }
 
 /** Hoàn tất bình luận còn dở của các bài đã đăng trong ngày (nếu lượt trước bị lỗi). */
-export async function resumeDailyComments(date: string): Promise<string[]> {
+export async function resumeDailyComments(date: string, ch: ChannelId = "sk"): Promise<string[]> {
   const out: string[] = [];
   const store = getStore();
-  const list = dailyPostsFor(date);
+  const list = dailyPostsFor(date, ch);
   for (let n = 1; n <= list.length; n++) {
-    let rec = await store.get<Rec>(recKey(date, n));
-    if (!rec && list[n - 1].manual && (await adoptManual(date, n, list[n - 1]))) rec = await store.get<Rec>(recKey(date, n));
+    let rec = await store.get<Rec>(recKey(ch, date, n));
+    if (!rec && list[n - 1].manual && (await adoptManual(ch, date, n, list[n - 1]))) rec = await store.get<Rec>(recKey(ch, date, n));
     if (rec?.state === "posted" && rec.done < list[n - 1].comments.length) {
-      const done = await postComments(date, n, rec.postId, list[n - 1], rec.done);
-      out.push(`Bài ${n}: bình luận ${done}/${list[n - 1].comments.length}`);
+      const done = await postComments(ch, date, n, rec.postId, list[n - 1], rec.done);
+      out.push(`${ch} bài ${n}: bình luận ${done}/${list[n - 1].comments.length}`);
     }
   }
   return out;
 }
 
-export async function runDailyPost(n: number, now: Date = new Date()): Promise<{ status: string; detail?: string }> {
+export async function runDailyPost(n: number, now: Date = new Date(), ch: ChannelId = "sk"): Promise<{ status: string; detail?: string }> {
   const date = ictParts(now).date;
-  const p = dailyPostsFor(date)[n - 1];
+  const p = dailyPostsFor(date, ch)[n - 1];
   if (!p) return { status: "no-content", detail: `Chưa có nội dung bài ${n} ngày ${date}` };
   const store = getStore();
   const settings = await store.get<{ autoEnabled: boolean }>("settings");
   if (!settings?.autoEnabled) return { status: "disabled", detail: "Chế độ tự động đang TẮT" };
-  const key = recKey(date, n);
+  const key = recKey(ch, date, n);
   const old = await store.get<Rec>(key);
   if (old) {
     if (old.state === "posted" && old.done < p.comments.length) {
-      const done = await postComments(date, n, old.postId, p, old.done);
+      const done = await postComments(ch, date, n, old.postId, p, old.done);
       return { status: "resumed", detail: `bình luận ${done}/${p.comments.length}` };
     }
     return { status: "already", detail: old.state };
@@ -106,9 +108,9 @@ export async function runDailyPost(n: number, now: Date = new Date()): Promise<{
 
   if (p.manual) {
     if (!(await store.setnx(`${key}:lock`, 1, 120))) return { status: "busy" };
-    const postId = await adoptManual(date, n, p);
+    const postId = await adoptManual(ch, date, n, p);
     if (!postId) return { status: "waiting", detail: `Chưa thấy bài ${n} trên trang` };
-    const done = await postComments(date, n, postId, p, 0);
+    const done = await postComments(ch, date, n, postId, p, 0);
     return { status: "posted", detail: `${postId}; bình luận ${done}/${p.comments.length}` };
   }
 
@@ -128,19 +130,19 @@ export async function runDailyPost(n: number, now: Date = new Date()): Promise<{
     }
   }
   if (!isMockMeta()) {
-    const th = await meta.inChannel("sk", () => meta.tokenHealth());
+    const th = await meta.inChannel(ch, () => meta.tokenHealth());
     if (th.scopes.length && !th.scopes.includes("pages_manage_engagement")) {
-      await notify("error", "Token Facebook thiếu quyền bình luận", `Token Sống Khỏe không có quyền pages_manage_engagement nên chưa đăng bài ngày ${date} (tránh đăng bài mà không bình luận được).`, "dp-scope");
+      await notify("error", "Token Facebook thiếu quyền bình luận", `Token ${CHANNELS[ch].name} không có quyền pages_manage_engagement nên chưa đăng bài ngày ${date} (tránh đăng bài mà không bình luận được).`, "dp-scope");
       return { status: "failed", detail: "Token thiếu pages_manage_engagement" };
     }
   }
 
   if (!(await store.setnx(key, { state: "pending", at: now.toISOString() } satisfies Rec, 900))) return { status: "busy" };
   try {
-    const res = await meta.inChannel("sk", () => imageUrl ? meta.publishPhotoNow({ imageUrl, message: composeMessage(p) }) : meta.publishTextNow(composeMessage(p)));
+    const res = await meta.inChannel(ch, () => imageUrl ? meta.publishPhotoNow({ imageUrl, message: composeMessage(p) }) : meta.publishTextNow(composeMessage(p)));
     await store.set(key, { state: "posted", at: new Date().toISOString(), postId: res.fbPostId, done: 0 } satisfies Rec);
     await log("info", "dailypost", `Đã đăng bài ${n} ngày ${date}: ${res.fbPostId}`);
-    const done = await postComments(date, n, res.fbPostId, p, 0);
+    const done = await postComments(ch, date, n, res.fbPostId, p, 0);
     return { status: "posted", detail: `${res.fbPostId}; bình luận ${done}/${p.comments.length}` };
   } catch (e) {
     const msg = (e as Error).message;
