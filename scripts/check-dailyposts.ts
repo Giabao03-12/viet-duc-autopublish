@@ -16,7 +16,7 @@ posts.forEach((p, i) => {
   if (!p.message?.trim()) errors.push(`${name}: thiếu nội dung bài chính`);
   if (p.image && !existsSync(`public/posts/${p.image}`)) errors.push(`${name}: thiếu ảnh ${p.image}`);
   if (p.comments.length < 5 || p.comments.length > 6) errors.push(`${name}: cần 5–6 bình luận, đang có ${p.comments.length}`);
-  [composeMessage(p), ...p.comments.map(composeComment)].forEach((text, k) => {
+  [composeMessage({ ...p, card: false }), ...p.comments.map(composeComment)].forEach((text, k) => {
     const where = `${name} ${k === 0 ? "bài chính" : `bình luận ${k}`}`;
     const hit = text.match(PRODUCT);
     if (hit) errors.push(`${where}: nhắc sản phẩm/thành phần "${hit[0]}"`);

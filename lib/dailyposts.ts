@@ -12,7 +12,8 @@ import { getStore } from "./store";
  * Cron gọi runDailyPost(n) vào giờ thứ n: đăng ngay bài, rồi Page tự bình luận từng ý dưới bài.
  * Chống đăng trùng: ghi trạng thái vào Redis TRƯỚC khi gọi Facebook; kết quả không rõ thì KHÔNG tự gửi lại.
  */
-export interface DailyPost { image?: string; message: string; comments: string[] }
+/** card: ảnh phông nền đã in sẵn câu mở đầu (scripts/make-cards.py) nên chú thích không lặp lại câu đó. */
+export interface DailyPost { image?: string; card?: boolean; message: string; comments: string[] }
 const FILE = postsFile as unknown as Record<string, DailyPost[]>;
 
 type Rec =
@@ -24,7 +25,7 @@ const recKey = (date: string, n: number) => `dp:${date}:${n}`;
 const PRODUCT_NAMES = () => PRODUCTS.flatMap((p) => [p.name, ...p.nameAliases]).concat(["Inulin Fuji", "Fuji FF"]).map(fold);
 
 /** Bài chính gắn lời nhắc thông tin tham khảo; bình luận có nhắc tên sản phẩm phải kèm câu "không phải là thuốc". */
-export function composeMessage(p: DailyPost): string { return `${p.message}\n\n${BRAND.educationFooter}`; }
+export function composeMessage(p: DailyPost): string { return p.card && p.image ? BRAND.educationFooter : `${p.message}\n\n${BRAND.educationFooter}`; }
 export function composeComment(text: string): string {
   const f = fold(text);
   return PRODUCT_NAMES().some((n) => n && f.includes(n)) ? `${text}\n\n${BRAND.productDisclaimer}` : text;
