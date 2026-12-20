@@ -242,6 +242,13 @@ export async function commentOn(postId: string, message: string): Promise<{ id: 
   return graph<{ id: string }>("POST", `/${postId}/comments`, { message });
 }
 
+/** Các bài đã đăng gần nhất của Page. */
+export async function listPublished(): Promise<{ id: string; message?: string; created_time: string }[]> {
+  if (isMockMeta()) return [];
+  const r = await graph<{ data: { id: string; message?: string; created_time: string }[] }>("GET", `/${pageId()}/published_posts`, { fields: "id,message,created_time", limit: 25 });
+  return r.data ?? [];
+}
+
 /** Đăng ngay một bài chỉ có chữ. */
 export async function publishTextNow(message: string): Promise<PublishResult> {
   if (isMockMeta()) return { fbPostId: `MOCK_${pageId() || "page"}_TEXT_${Date.now()}` };

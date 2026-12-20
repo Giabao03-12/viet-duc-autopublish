@@ -12,8 +12,11 @@ import { getStore } from "./store";
  * Cron gọi runDailyPost(n) vào giờ thứ n: đăng ngay bài, rồi Page tự bình luận từng ý dưới bài.
  * Chống đăng trùng: ghi trạng thái vào Redis TRƯỚC khi gọi Facebook; kết quả không rõ thì KHÔNG tự gửi lại.
  */
-/** card: ảnh phông nền đã in sẵn câu mở đầu (scripts/make-cards.py) nên chú thích không lặp lại câu đó. */
-export interface DailyPost { image?: string; card?: boolean; message: string; comments: string[] }
+/**
+ * manual: bài được hẹn giờ sẵn trên Facebook (phông nền của Facebook, chỉ đăng được bằng giao diện web).
+ * Hệ thống KHÔNG đăng, chỉ tìm bài đã lên theo đúng câu chữ rồi bình luận.
+ */
+export interface DailyPost { image?: string; manual?: boolean; message: string; comments: string[] }
 const FILE = postsFile as unknown as Record<string, DailyPost[]>;
 
 type Rec =
@@ -25,7 +28,7 @@ const recKey = (date: string, n: number) => `dp:${date}:${n}`;
 const PRODUCT_NAMES = () => PRODUCTS.flatMap((p) => [p.name, ...p.nameAliases]).concat(["Inulin Fuji", "Fuji FF"]).map(fold);
 
 /** Bài chính gắn lời nhắc thông tin tham khảo; bình luận có nhắc tên sản phẩm phải kèm câu "không phải là thuốc". */
-export function composeMessage(p: DailyPost): string { return p.card && p.image ? BRAND.educationFooter : `${p.message}\n\n${BRAND.educationFooter}`; }
+export function composeMessage(p: DailyPost): string { return `${p.message}\n\n${BRAND.educationFooter}`; }
 export function composeComment(text: string): string {
   const f = fold(text);
   return PRODUCT_NAMES().some((n) => n && f.includes(n)) ? `${text}\n\n${BRAND.productDisclaimer}` : text;
@@ -38,7 +41,7 @@ async function postComments(date: string, n: number, postId: string, p: DailyPos
   let done = from;
   for (let i = from; i < p.comments.length; i++) {
     try {
-      await meta.inChannel("sk", () => meta.commentOn(postId, composeComment(p.comments[i])));
+      await meta.inChannel("sk", () => meta.commentOn(postId, composeComment(commentsOf(p)[i])));
       done = i + 1;
       await store.set(recKey(date, n), { state: "posted", at: new Date().toISOString(), postId, done } satisfies Rec);
     } catch (e) {
@@ -50,13 +53,32 @@ async function postComments(date: string, n: number, postId: string, p: DailyPos
   return done;
 }
 
+/** Câu chữ của bài phông nền không kèm lời nhắc được, nên lời nhắc nằm ở bình luận cuối. */
+function commentsOf(p: DailyPost): string[] {
+  if (!p.manual) return p.comments;
+  return p.comments.map((c, i) => (i === p.comments.length - 1 ? `${c}\n\n${BRAND.educationFooter}` : c));
+}
+
+const same = (s: string) => s.normalize("NFC").replace(/\s+/g, " ").trim();
+
+/** Tìm bài hẹn giờ đã lên trang rồi ghi nhận để bình luận. Chưa thấy thì lượt sau tìm tiếp. */
+async function adoptManual(date: string, n: number, p: DailyPost): Promise<string | null> {
+  const posts = await meta.inChannel("sk", () => meta.listPublished());
+  const hit = posts.find((x) => same(x.message ?? "") === same(p.message) && ictParts(new Date(x.created_time)).date === date);
+  if (!hit) return null;
+  await getStore().set(recKey(date, n), { state: "posted", at: new Date().toISOString(), postId: hit.id, done: 0 } satisfies Rec);
+  await log("info", "dailypost", `Thấy bài ${n} ngày ${date} đã lên: ${hit.id}`);
+  return hit.id;
+}
+
 /** Hoàn tất bình luận còn dở của các bài đã đăng trong ngày (nếu lượt trước bị lỗi). */
 export async function resumeDailyComments(date: string): Promise<string[]> {
   const out: string[] = [];
   const store = getStore();
   const list = dailyPostsFor(date);
   for (let n = 1; n <= list.length; n++) {
-    const rec = await store.get<Rec>(recKey(date, n));
+    let rec = await store.get<Rec>(recKey(date, n));
+    if (!rec && list[n - 1].manual && (await adoptManual(date, n, list[n - 1]))) rec = await store.get<Rec>(recKey(date, n));
     if (rec?.state === "posted" && rec.done < list[n - 1].comments.length) {
       const done = await postComments(date, n, rec.postId, list[n - 1], rec.done);
       out.push(`Bài ${n}: bình luận ${done}/${list[n - 1].comments.length}`);
@@ -80,6 +102,14 @@ export async function runDailyPost(n: number, now: Date = new Date()): Promise<{
       return { status: "resumed", detail: `bình luận ${done}/${p.comments.length}` };
     }
     return { status: "already", detail: old.state };
+  }
+
+  if (p.manual) {
+    if (!(await store.setnx(`${key}:lock`, 1, 120))) return { status: "busy" };
+    const postId = await adoptManual(date, n, p);
+    if (!postId) return { status: "waiting", detail: `Chưa thấy bài ${n} trên trang` };
+    const done = await postComments(date, n, postId, p, 0);
+    return { status: "posted", detail: `${postId}; bình luận ${done}/${p.comments.length}` };
   }
 
   let imageUrl = "";
