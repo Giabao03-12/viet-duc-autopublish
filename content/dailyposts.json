@@ -207,5 +207,73 @@
         "Một chế độ ăn tốt không nhất thiết phải sử dụng những thực phẩm đắt tiền, mà cần biết tận dụng những nguyên liệu sẵn có. Gia đình anh chị thường ăn các món từ đậu bao nhiêu lần mỗi tuần?"
       ]
     }
+  ],
+  "2026-12-22": [
+    {
+      "message": "Sau tuổi 50, bữa sáng không chỉ để no bụng mà còn ảnh hưởng đến sức khỏe cả ngày, anh chị đã ăn đúng chưa? 👇",
+      "manual": true,
+      "comments": [
+        "Sau một đêm dài, cơ thể cần được bổ sung nước và năng lượng. Anh chị nên uống một cốc nước ấm sau khi thức dậy.",
+        "Bữa sáng chỉ có bánh mì trắng hoặc xôi thường thiếu sự cân đối về dinh dưỡng. Nên kết hợp thêm trứng, rau xanh hoặc thịt nạc.",
+        "Khoai lang, yến mạch và bánh mì nguyên cám là những lựa chọn giúp duy trì cảm giác no lâu hơn.",
+        "Không nên ăn sáng quá no hoặc ăn quá vội vàng. Hãy nhai kỹ để hệ tiêu hóa làm việc thuận lợi hơn.",
+        "Anh chị thường ăn sáng bằng cơm, bún, phở hay khoai lang?"
+      ]
+    },
+    {
+      "message": "Muốn tuổi già đi lại vững vàng, anh chị đừng quên chăm sóc đôi chân bằng những thói quen đơn giản này 👇",
+      "manual": true,
+      "comments": [
+        "Khi tuổi tác tăng lên, sức mạnh cơ chân và khả năng giữ thăng bằng có xu hướng suy giảm. Ngồi quá nhiều càng khiến tình trạng này rõ rệt hơn.",
+        "Mỗi sáng, anh chị có thể ngồi trên ghế, duỗi thẳng từng chân, giữ vài giây rồi hạ xuống nhẹ nhàng.",
+        "Tập nhón gót từ 10 đến 15 lần khi đứng vịn vào một chiếc ghế chắc chắn giúp rèn luyện cơ bắp chân.",
+        "Nên chọn giày vừa chân, đế chống trơn trượt và hạn chế đi dép quá rộng để tránh vấp ngã.",
+        "Anh chị có thường cảm thấy chân yếu, nhanh mỏi hoặc thiếu vững vàng khi bước lên cầu thang không?"
+      ]
+    },
+    {
+      "message": "Trái cây rất tốt, nhưng ăn không đúng lượng và cách ăn thì chưa chắc đã có lợi cho sức khỏe anh chị 👇",
+      "manual": true,
+      "comments": [
+        "Nên ưu tiên ăn trái cây nguyên miếng thay vì ép lấy nước. Phần chất xơ trong trái cây giúp hỗ trợ tiêu hóa và tạo cảm giác no.",
+        "Không nên ăn quá nhiều trái cây ngọt trong một lần, đặc biệt là mít, nhãn, vải và sầu riêng.",
+        "Ổi, táo, thanh long, bưởi và đu đủ là những lựa chọn có thể luân phiên trong thực đơn hằng ngày.",
+        "Anh chị có thể ăn trái cây vào bữa phụ giữa buổi sáng hoặc buổi chiều, với lượng vừa phải phù hợp nhu cầu cơ thể.",
+        "Trong các loại trái cây, anh chị thích ăn loại nào nhất và thường ăn vào thời điểm nào?"
+      ]
+    },
+    {
+      "message": "Nằm mãi không ngủ được, hay tỉnh giấc giữa đêm? Anh chị hãy thử thay đổi những thói quen trước giờ ngủ 👇",
+      "manual": true,
+      "comments": [
+        "Não bộ cần thời gian chuyển từ trạng thái hoạt động sang nghỉ ngơi. Anh chị nên hạn chế sử dụng điện thoại khoảng 30 đến 60 phút trước khi ngủ.",
+        "Tránh uống cà phê và trà đặc vào cuối buổi chiều vì chúng có thể khiến cơ thể tỉnh táo lâu hơn.",
+        "Bữa tối nên vừa đủ no và cách giờ đi ngủ khoảng 2 đến 3 tiếng để hạn chế cảm giác đầy bụng.",
+        "Giữ phòng ngủ yên tĩnh, ánh sáng dịu nhẹ và duy trì giờ đi ngủ, thức dậy tương đối cố định mỗi ngày.",
+        "Anh chị thường khó đi vào giấc ngủ hay ngủ được nhưng hay thức giấc giữa đêm?"
+      ]
+    },
+    {
+      "message": "Ăn rau mỗi ngày nhưng bụng vẫn đầy, tiêu hóa vẫn chậm, có thể anh chị chưa chú ý những điều này 👇",
+      "manual": true,
+      "comments": [
+        "Ăn rau cần đi kèm với uống đủ nước. Chất xơ và nước phối hợp giúp phân mềm hơn và hỗ trợ hoạt động đường ruột.",
+        "Người có hệ tiêu hóa nhạy cảm nên ưu tiên rau nấu chín mềm thay vì ăn quá nhiều rau sống.",
+        "Rau mồng tơi, rau lang, bí đỏ, đậu bắp và rau cải là những món gần gũi, dễ đưa vào bữa cơm gia đình.",
+        "Không nên đột ngột tăng lượng rau quá nhiều. Hãy tăng từ từ để hệ tiêu hóa có thời gian thích nghi, hạn chế đầy hơi.",
+        "Anh chị có ăn rau trong cả bữa trưa và bữa tối không, hay chỉ ăn một bữa trong ngày?"
+      ]
+    },
+    {
+      "message": "Ngồi lâu xem tivi tưởng là nghỉ ngơi, nhưng cơ thể anh chị lại cần được vận động thường xuyên hơn 👇",
+      "manual": true,
+      "comments": [
+        "Ngồi liên tục trong nhiều giờ khiến cơ bắp ít hoạt động, các khớp dễ bị cứng và cơ thể trở nên ì ạch.",
+        "Sau khoảng 30 đến 60 phút ngồi, anh chị nên đứng dậy đi lại nhẹ nhàng trong nhà vài phút.",
+        "Khi đang ngồi, có thể xoay cổ chân, co duỗi đầu gối và cử động các ngón chân để duy trì sự linh hoạt.",
+        "Nếu thường xuyên chóng mặt khi đứng lên, hãy thay đổi tư thế từ từ và vịn vào điểm tựa chắc chắn.",
+        "Mỗi ngày anh chị thường ngồi xem tivi hoặc sử dụng điện thoại bao nhiêu tiếng?"
+      ]
+    }
   ]
 }

@@ -33,5 +33,40 @@
         "Chăm sóc sức khỏe không nhất thiết phải bắt đầu bằng những món ăn đắt đỏ, mà bằng cách lựa chọn thực phẩm thông minh mỗi ngày. Trong một tuần, gia đình anh chị thường ăn cá bao nhiêu bữa?"
       ]
     }
+  ],
+  "2026-12-22": [
+    {
+      "message": "Một thói quen đơn giản vào mỗi buổi sáng có thể giúp anh chị tỉnh táo ban ngày và ngủ đúng giờ hơn 👇",
+      "manual": true,
+      "comments": [
+        "Ánh sáng tự nhiên buổi sáng là tín hiệu giúp não bộ nhận biết thời điểm bắt đầu một ngày mới.",
+        "Sau khi thức dậy, anh chị có thể mở cửa, ra sân hoặc đi bộ ngoài trời khoảng 15 đến 30 phút nếu thời tiết thuận lợi.",
+        "Tiếp xúc ánh sáng tự nhiên đều đặn giúp điều hòa đồng hồ sinh học, hỗ trợ duy trì nhịp thức và ngủ.",
+        "Không cần đứng dưới nắng gắt hay nhìn trực tiếp vào mặt trời. Đi bộ ở nơi thoáng mát cũng là một lựa chọn tốt.",
+        "Buổi sáng anh chị thường ra ngoài vận động hay ở trong nhà cho đến gần trưa?"
+      ]
+    },
+    {
+      "message": "Càng lớn tuổi càng không nên ăn uống quá đạm bạc, bởi cơ thể rất cần dinh dưỡng để duy trì sức mạnh 👇",
+      "manual": true,
+      "comments": [
+        "Theo tuổi tác, khối lượng cơ bắp có xu hướng giảm dần. Ăn uống thiếu chất kéo dài có thể khiến cơ thể yếu và nhanh mệt hơn.",
+        "Anh chị nên bổ sung thực phẩm giàu đạm như cá, trứng, thịt nạc và đậu phụ trong các bữa ăn.",
+        "Thay vì tập trung ăn nhiều thịt cá vào một bữa, nên phân bổ đều lượng đạm trong ngày.",
+        "Kết hợp ăn uống đầy đủ với vận động nhẹ và các bài tập sức mạnh phù hợp sẽ giúp duy trì cơ bắp tốt hơn.",
+        "Anh chị có đang ăn ít thịt cá vì nghĩ rằng càng lớn tuổi thì càng phải ăn thanh đạm không?"
+      ]
+    },
+    {
+      "message": "Đi bộ nhẹ nhàng sau bữa tối là thói quen nhỏ nhưng nhiều người anh chị bỏ qua mỗi ngày 👇",
+      "manual": true,
+      "comments": [
+        "Sau bữa ăn, cơ thể cần thời gian để tiêu hóa. Vận động nhẹ nhàng giúp bụng đỡ nặng nề và dễ chịu hơn.",
+        "Anh chị không cần đi nhanh hay đi xa. Dạo bước thong thả khoảng 15 đến 20 phút quanh nhà hoặc trong sân là đủ.",
+        "Nên đợi khoảng nửa tiếng sau khi ăn rồi hãy đi, tránh vận động mạnh ngay khi bụng còn no.",
+        "Hãy mang giày dép chắc chân, chọn nơi đủ sáng, bằng phẳng và đi cùng người thân nếu có thể để an toàn hơn.",
+        "Sau bữa tối, anh chị thường ngồi xem tivi hay ra ngoài đi dạo một lát?"
+      ]
+    }
   ]
 }
