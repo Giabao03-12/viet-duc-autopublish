@@ -275,5 +275,73 @@
         "Mỗi ngày anh chị thường ngồi xem tivi hoặc sử dụng điện thoại bao nhiêu tiếng?"
       ]
     }
+  ],
+  "2026-12-23": [
+    {
+      "message": "Uống nước đúng cách mỗi ngày là việc nhỏ nhưng nhiều anh chị đang bỏ quên, anh chị thử xem nhé 👇",
+      "manual": true,
+      "comments": [
+        "Cơ thể cần nước để duy trì nhiều hoạt động bình thường. Anh chị nên uống rải đều trong ngày thay vì uống thật nhiều cùng một lúc.",
+        "Một cốc nước ấm sau khi thức dậy là thói quen đơn giản, dễ làm và nhiều người thấy dễ chịu.",
+        "Nên uống chậm từng ngụm nhỏ, tránh uống quá nhanh hoặc uống quá nhiều ngay trước giờ đi ngủ.",
+        "Nếu thấy nước lọc nhạt miệng, anh chị có thể thử nước ấm pha vài lát chanh hoặc trà nhạt.",
+        "Anh chị thường uống khoảng mấy cốc nước mỗi ngày?"
+      ]
+    },
+    {
+      "message": "Bữa cơm có cá và đậu hũ thường cân đối hơn, anh chị thử xem vì sao nhé 👇",
+      "manual": true,
+      "comments": [
+        "Cá là nguồn đạm dễ ăn, phù hợp với người lớn tuổi khi nấu mềm và ít dầu mỡ.",
+        "Đậu hũ cũng là món đạm thực vật quen thuộc, dễ kết hợp với rau xanh trong bữa cơm gia đình.",
+        "Nên ưu tiên hấp, luộc, nấu canh thay vì chiên rán nhiều dầu.",
+        "Một bữa ăn đủ rau, đạm và tinh bột vừa phải sẽ giúp anh chị cảm thấy nhẹ bụng hơn.",
+        "Gia đình anh chị thường ăn cá hay đậu hũ nhiều hơn?"
+      ]
+    },
+    {
+      "message": "Căng thẳng kéo dài làm nhiều người mệt mỏi, anh chị hãy thử vài phút hít thở chậm này nhé 👇",
+      "manual": true,
+      "comments": [
+        "Anh chị ngồi thẳng lưng, thả lỏng vai và đặt hai bàn tay lên đùi.",
+        "Hít vào chậm bằng mũi trong khoảng 4 giây, giữ nhẹ một chút rồi thở ra chậm bằng miệng trong 6 giây.",
+        "Lặp lại khoảng 5 đến 10 lần, mỗi lần chú ý vào hơi thở của mình thay vì những lo toan.",
+        "Nên làm ở nơi yên tĩnh, thoải mái, nếu thấy chóng mặt thì anh chị hãy dừng lại và nghỉ ngơi.",
+        "Anh chị thường làm gì để thư giãn sau một ngày dài?"
+      ]
+    },
+    {
+      "message": "Ăn nhạt bớt muối là thói quen tốt mà nhiều anh chị lớn tuổi nên làm quen dần 👇",
+      "manual": true,
+      "comments": [
+        "Khẩu vị quen vị mặn thường khiến chúng ta nêm nhiều muối hơn mà không nhận ra.",
+        "Anh chị có thể giảm muối từ từ, mỗi tuần bớt một chút để lưỡi quen dần.",
+        "Thay vì nêm nhiều muối, hãy thử thêm hành, gừng, tiêu hoặc rau thơm để món ăn vẫn đậm đà.",
+        "Nước chấm, đồ muối, mì gói và thực phẩm chế biến sẵn cũng chứa khá nhiều muối, anh chị nên ăn vừa phải.",
+        "Anh chị đã quen ăn nhạt hay vẫn thích ăn đậm vị?"
+      ]
+    },
+    {
+      "message": "Chỉ 15 phút ánh nắng buổi sáng nhẹ nhàng cũng là thói quen đáng giữ mỗi ngày 👇",
+      "manual": true,
+      "comments": [
+        "Ánh nắng sớm, khi nắng còn dịu, giúp anh chị có thêm tinh thần tỉnh táo vào đầu ngày.",
+        "Anh chị nên chọn khung giờ nắng nhẹ, tránh phơi nắng gắt giữa trưa.",
+        "Vừa đi bộ chậm, vừa hít thở không khí trong lành là cách vận động nhẹ nhàng, dễ duy trì.",
+        "Nhớ đội mũ rộng vành và mặc áo thoáng mát để bảo vệ da và đầu.",
+        "Buổi sáng anh chị có thói quen ra ngoài tập thể dục không?"
+      ]
+    },
+    {
+      "message": "Ăn chậm nhai kỹ là thói quen đơn giản giúp bữa ăn của anh chị nhẹ nhàng hơn 👇",
+      "manual": true,
+      "comments": [
+        "Khi nhai kỹ, thức ăn được nghiền nhỏ hơn, dạ dày làm việc nhẹ nhàng hơn.",
+        "Anh chị nên đặt đũa xuống giữa các lần gắp để bữa ăn diễn ra chậm rãi hơn.",
+        "Ăn chậm cũng giúp chúng ta nhận biết mình đã no, tránh ăn quá nhiều trong một bữa.",
+        "Hạn chế vừa ăn vừa xem tivi hoặc nhìn điện thoại để tập trung vào bữa cơm.",
+        "Anh chị thường dành khoảng bao nhiêu phút cho một bữa ăn?"
+      ]
+    }
   ]
 }

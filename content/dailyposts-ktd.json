@@ -68,5 +68,40 @@
         "Sau bữa tối, anh chị thường ngồi xem tivi hay ra ngoài đi dạo một lát?"
       ]
     }
+  ],
+  "2026-12-23": [
+    {
+      "message": "Mỗi sáng thức dậy, 5 phút kéo giãn nhẹ nhàng giúp cơ thể anh chị linh hoạt hơn cả ngày 👇",
+      "manual": true,
+      "comments": [
+        "Anh chị đứng thẳng, hai chân rộng bằng vai, từ từ đưa hai tay lên cao và hít vào chậm.",
+        "Nghiêng người nhẹ sang hai bên, mỗi bên giữ khoảng 10 giây, không gồng và không giật.",
+        "Xoay cổ và vai chậm rãi để cơ vùng cổ vai bớt cứng sau một đêm nằm lâu.",
+        "Nếu có chỗ nào đau hoặc khó chịu, anh chị hãy dừng lại và nghỉ ngơi.",
+        "Buổi sáng anh chị có thói quen vận động nhẹ không?"
+      ]
+    },
+    {
+      "message": "Làn da đẹp không chỉ nhờ kem dưỡng mà còn nhờ thói quen sinh hoạt hằng ngày, anh chị thử xem nhé 👇",
+      "manual": true,
+      "comments": [
+        "Ngủ đủ giấc giúp cơ thể có thời gian nghỉ ngơi, nên anh chị cố gắng đi ngủ đúng giờ.",
+        "Uống đủ nước và ăn nhiều rau, trái cây tươi giúp bữa ăn hằng ngày thêm cân đối.",
+        "Khi ra nắng, anh chị nên đội nón, đeo khẩu trang hoặc dùng ô để bảo vệ da.",
+        "Rửa mặt nhẹ nhàng, không chà xát quá mạnh để da không bị khô và kích ứng.",
+        "Anh chị đang chăm sóc làn da của mình bằng cách nào?"
+      ]
+    },
+    {
+      "message": "Ngồi nhiều làm cổ vai gáy mỏi, anh chị hãy dành 2 phút mỗi giờ để làm điều này 👇",
+      "manual": true,
+      "comments": [
+        "Cứ khoảng một giờ, anh chị nên đứng dậy đi lại vài phút thay vì ngồi liên tục.",
+        "Nhún nhẹ hai vai lên xuống, sau đó xoay vai tròn về phía sau khoảng 10 lần.",
+        "Nghiêng đầu chậm sang từng bên, giữ vài giây, tuyệt đối không dùng lực kéo mạnh.",
+        "Điều chỉnh màn hình ngang tầm mắt và ngồi thẳng lưng để vùng cổ đỡ mỏi hơn.",
+        "Anh chị thường ngồi làm việc hoặc xem điện thoại mấy giờ mỗi ngày?"
+      ]
+    }
   ]
 }
