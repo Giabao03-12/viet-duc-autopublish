@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 import { backfillTiktok, cancelYoutube, fillYoutubeSlots, removeCrossPosts, syncCrossPosts } from "./buffer";
-import { ALL_SLOTS, BRAND, CHANNELS, KTD_VIDEO_DELAY_MIN, MAX_REVISIONS, MIN_LEAD_MIN, SLOTS, channelConfigured, env, ictParts, nextSlotInstant, type ChannelId } from "./config";
+import { ALL_SLOTS, BRAND, CHANNELS, KTD_BACKFILL_FROM, KTD_BACKFILL_HOURS, KTD_BACKFILL_PER_RUN, KTD_BACKFILL_TO, KTD_VIDEO_DELAY_MIN, MAX_REVISIONS, MIN_LEAD_MIN, SLOTS, channelConfigured, env, ictParts, nextSlotInstant, type ChannelId } from "./config";
 import { EDU_TOPICS, PRODUCT_TOPICS, PRODUCTS, approvedClaims, productById, type Product, type Topic } from "./catalog";
 import { buildFooter, checkContent } from "./compliance";
 import { reviewDraft, reviseDraft, writeDraft, type Draft, type DraftContext } from "./llm";
@@ -10,7 +10,7 @@ import { pickPhotos, productForGroup } from "./photos";
 import { log } from "./log";
 import { getStore } from "./store";
 import type { Post, Settings, SlotId } from "./types";
-import { checkVideoUrl, clearVideoState, driveDirectUrl, getVideoState as getVideoRec, pendingVideos, setVideoState, videoCaption, type VideoEntry } from "./videos";
+import { checkVideoUrl, clearVideoState, driveDirectUrl, getVideoState as getVideoRec, loadQueue, pendingVideos, setVideoState, videoCaption, type VideoEntry } from "./videos";
 
 const now = () => new Date().toISOString();
 
@@ -478,6 +478,66 @@ export async function mirrorToKtd(posts: Post[], at0: Date = new Date()): Promis
   return out;
 }
 
+/**
+ * Đăng bù video cũ (82–104) lên Khoẻ Trẻ Đẹp: mỗi video 1 lần, vào các khung 08:00/14:00/20:00 giờ VN từ ngày mai.
+ * Mỗi lượt hẹn tối đa vài video để không quá thời gian chạy. Không ném lỗi.
+ */
+export async function backfillKtd(at: Date = new Date()): Promise<string[]> {
+  const out: string[] = [];
+  if (!channelConfigured("ktd") || !(await getSettings()).autoEnabled) return out;
+  const cands = loadQueue().filter((v) => { const n = Number(v.id.split("-").pop()); return n >= KTD_BACKFILL_FROM && n <= KTD_BACKFILL_TO; });
+  const store = getStore();
+  let done = 0;
+  for (const v of cands) {
+    if (done >= KTD_BACKFILL_PER_RUN) break;
+    if (await store.get(mirrorKey(v.id))) continue;
+    // khung trống kế tiếp
+    let when: Date | null = null;
+    for (let d = 0; d < 40 && !when; d++) {
+      for (const h of KTD_BACKFILL_HOURS) {
+        const day = ictParts(new Date(at.getTime() + d * 86400000)).date;
+        const cand = new Date(`${day}T${String(h).padStart(2, "0")}:00:00+07:00`);
+        if (cand.getTime() - at.getTime() < 60 * 60000) continue;
+        if (await store.get(`kbf:${cand.toISOString()}`)) continue;
+        when = cand; break;
+      }
+    }
+    if (!when) { out.push("Khoẻ Trẻ Đẹp: hết khung đăng bù"); break; }
+    if (!(await store.setnx(`kbf:${when.toISOString()}`, v.id, 60 * 86400))) continue;
+    if (!(await store.setnx(mirrorKey(v.id), when.toISOString(), 60 * 86400))) { await store.del(`kbf:${when.toISOString()}`); continue; }
+    const date = ictParts(when).date;
+    const post: Post = {
+      id: randomUUID(), slot: "0915", channel: "ktd", kind: "video", date, publishAt: when.toISOString(), status: "scheduled", dryRun: false,
+      topicId: v.id, topicLabel: v.title, titles: [v.title], title: v.title, caption: videoCaption(v), hashtags: v.hashtags, claimIds: [],
+      imageKind: "education", videoId: v.id, driveFileId: v.driveFileId, attempts: 0, complianceLog: [], createdAt: now(), updatedAt: now(),
+    };
+    try {
+      const match = await meta.inChannel("ktd", () => meta.checkTokenMatchesPage());
+      if (!match.ok) throw new meta.MetaError(190, undefined, match.detail);
+      if (await meta.inChannel("ktd", () => meta.hasVideoWithTitle(v.title))) { out.push(`${v.id}: đã có trên Khoẻ Trẻ Đẹp`); continue; }
+      const publicBase = env("PUBLIC_BASE_URL").replace(/\/$/, "");
+      const res = await meta.inChannel("ktd", () => meta.scheduleVideo({
+        fileUrl: driveDirectUrl(v.driveFileId), description: videoCaption(v), title: v.title, publishAt: when!,
+        coverUrl: publicBase ? `${publicBase}/covers/${v.id}.jpg` : undefined,
+      }));
+      post.fbPostId = res.videoId;
+      await savePost(post);
+      done++;
+      await log("info", "mirror", `Khoẻ Trẻ Đẹp: đăng bù ${v.id} lúc ${when.toISOString()}: ${res.videoId}`);
+      out.push(`Khoẻ Trẻ Đẹp ${date} ${String(ictParts(when).hour).padStart(2, "0")}:00: đã hẹn đăng bù ${v.id}`);
+    } catch (e) {
+      const msg = (e as Error).message;
+      const retry = meta.isDefiniteRejection(e) || (e instanceof meta.MetaError && e.isTokenError);
+      if (retry) { await store.del(mirrorKey(v.id)); await store.del(`kbf:${when.toISOString()}`); }
+      await savePost({ ...post, status: "failed", error: msg });
+      await log("error", "mirror", `Khoẻ Trẻ Đẹp: không đăng bù được ${v.id}: ${msg}`);
+      out.push(`Khoẻ Trẻ Đẹp đăng bù ${v.id}: lỗi ${msg}`);
+      break;
+    }
+  }
+  return out;
+}
+
 // ───────────────────────── Đăng thử (cần xác nhận của chủ page) ─────────────────────────
 export async function publishTestPost(id: string): Promise<Post> {
   const p = await getPost(id);
@@ -588,6 +648,7 @@ export async function fillVideoSlots(at: Date = new Date()): Promise<string[]> {
     } catch (e) { out.push(`${s} ${date}: lỗi ${(e as Error).message}`); }
   }
   out.push(...(await mirrorToKtd(await listPosts(60), at)));
+  out.push(...(await backfillKtd(at)));
   out.push(...(await syncCrossPosts(await listPosts(60), at)));
   out.push(...(await fillYoutubeSlots(at)));
   out.push(...(await backfillTiktok(at)));

@@ -37,7 +37,7 @@ export const YT_QUEUE_FROM = "2026-11-30T13:14:00Z"; // từ video 52; các vide
 /** Đã có trên kênh YouTube trước khi tách hàng chờ (đối chiếu kênh công khai 04/12/2026) – không đăng lại. */
 /** Tạm gác khỏi YouTube (lỗi "vượt giới hạn" nhiều lần liên tiếp) để thử xem lỗi do video hay do kênh. Bỏ khỏi danh sách này thì được đăng lại. */
 export const YT_HOLD = ["viet-duc-suc-khoe-76"];
-export const YT_ALREADY_POSTED = ["54", "55", "59", "63", "66", "68", "76", "81", "86", "88", "89", "90", "92"].map((n) => `viet-duc-suc-khoe-${n}`);
+export const YT_ALREADY_POSTED = ["54", "55", "59", "63", "66", "68", "76", "81", "86", "88", "90", "92"].map((n) => `viet-duc-suc-khoe-${n}`);
 
 /** Video đã đăng Facebook từ trước khi nối Buffer nên chưa lên TikTok – đăng bù (chủ page đồng ý 07/12/2026). Mỗi video một giờ VN (HH:MM), tránh khung của video khác. */
 export const TIKTOK_BACKFILL: { id: string; at: string }[] = [
@@ -48,6 +48,12 @@ export const TIKTOK_BACKFILL: { id: string; at: string }[] = [
 /** Bài chữ + bình luận mỗi ngày: Sống Khỏe 6 bài (18/12/2026), Khoẻ Trẻ Đẹp 3 bài (20/12/2026). Giờ VN; cron Vercel Hobby có thể lệch trong vòng 1 giờ. */
 /** Video của Sống Khỏe đăng lại lên Khoẻ Trẻ Đẹp, trễ hơn 10 phút (chủ page 20/12/2026) → 6 video/ngày mỗi Page. */
 export const KTD_VIDEO_DELAY_MIN = 10;
+
+/** Video cũ còn trong Drive, đã đăng Sống Khỏe nhưng chưa có trên Khoẻ Trẻ Đẹp: hẹn đăng bù (chủ page 23/12/2026). Giờ VN, tránh khung video và bài chữ. */
+export const KTD_BACKFILL_FROM = 82;
+export const KTD_BACKFILL_TO = 104;
+export const KTD_BACKFILL_HOURS = [8, 14, 20];
+export const KTD_BACKFILL_PER_RUN = 3;
 
 export const DAILY_POST_HOURS: Record<ChannelId, number[]> = { sk: [6, 9, 12, 15, 18, 21], ktd: [6, 12, 18] };
 
