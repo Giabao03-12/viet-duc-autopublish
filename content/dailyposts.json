@@ -343,5 +343,73 @@
         "Anh chị thường dành khoảng bao nhiêu phút cho một bữa ăn?"
       ]
     }
+  ],
+  "2026-12-25": [
+    {
+      "message": "Một bữa sáng ấm bụng giúp anh chị bắt đầu ngày mới nhẹ nhàng hơn, anh chị thử xem nhé 👇",
+      "manual": true,
+      "comments": [
+        "Anh chị có thể chọn cháo yến mạch, cháo trứng hoặc bánh mì nguyên cám ăn kèm trứng luộc.",
+        "Nên ăn chậm, nhai kỹ và ngồi thẳng lưng để bữa sáng dễ chịu hơn.",
+        "Một cốc nước ấm trước bữa ăn cũng là thói quen đơn giản nhiều người duy trì.",
+        "Hạn chế đồ chiên rán nhiều dầu mỡ vào buổi sáng để bụng không bị nặng.",
+        "Sáng nay anh chị đã ăn gì rồi ạ?"
+      ]
+    },
+    {
+      "message": "Giữ cho đôi tay linh hoạt cũng quan trọng không kém đôi chân, anh chị thử vài động tác này 👇",
+      "manual": true,
+      "comments": [
+        "Anh chị xòe rộng bàn tay, sau đó nắm lại từ từ, lặp lại khoảng 10 lần.",
+        "Xoay nhẹ cổ tay theo hai chiều, mỗi chiều vài vòng để khớp cổ tay bớt cứng.",
+        "Dùng ngón cái chạm lần lượt vào từng đầu ngón tay còn lại để tập sự khéo léo.",
+        "Nếu thấy đau hoặc tê nhiều, anh chị nên dừng lại và nghỉ ngơi.",
+        "Anh chị thường dùng tay làm những việc gì nhiều trong ngày?"
+      ]
+    },
+    {
+      "message": "Một đĩa rau củ nhiều màu sắc làm bữa cơm đẹp mắt và cân đối hơn, anh chị thử xem nhé 👇",
+      "manual": true,
+      "comments": [
+        "Mỗi màu rau củ thường mang đến những chất dinh dưỡng khác nhau, nên anh chị hãy thử đa dạng.",
+        "Cà rốt, bí đỏ, cải xanh, cà chua là những loại quen thuộc, dễ nấu cho cả gia đình.",
+        "Anh chị nên luộc, hấp hoặc xào nhanh với ít dầu để giữ rau mềm và dễ ăn.",
+        "Rửa rau kỹ dưới vòi nước chảy trước khi chế biến.",
+        "Hôm nay bữa cơm nhà anh chị có mấy loại rau?"
+      ]
+    },
+    {
+      "message": "Buổi tối yên tĩnh là lúc thích hợp để cơ thể thư giãn, anh chị hãy thử những thói quen này 👇",
+      "manual": true,
+      "comments": [
+        "Anh chị nên hạn chế xem điện thoại và tivi quá sát giờ đi ngủ.",
+        "Một chậu nước ấm ngâm chân khoảng 10 phút giúp nhiều người cảm thấy dễ chịu hơn.",
+        "Phòng ngủ thoáng mát, ánh sáng dịu sẽ giúp giấc ngủ êm hơn.",
+        "Tránh uống trà hoặc cà phê đậm vào buổi tối.",
+        "Trước khi ngủ anh chị thường làm gì để thư giãn?"
+      ]
+    },
+    {
+      "message": "Cầu thang là bài tập nhẹ nhàng có sẵn trong nhà, nhưng anh chị cần lên xuống đúng cách 👇",
+      "manual": true,
+      "comments": [
+        "Anh chị nên bám tay vịn chắc chắn và bước từng bậc một, không vội vàng.",
+        "Mang giày hoặc dép vừa chân, có đế chống trơn trượt khi lên xuống cầu thang.",
+        "Nếu thấy mệt, hãy dừng lại nghỉ ở giữa cầu thang rồi đi tiếp.",
+        "Hãy giữ lối đi đủ sáng và không để đồ đạc vướng chân.",
+        "Nhà anh chị có cầu thang không, anh chị lên xuống có thấy thoải mái không?"
+      ]
+    },
+    {
+      "message": "Câu chuyện vui và tiếng cười mỗi ngày cũng là món quà tinh thần quý giá cho anh chị 👇",
+      "manual": true,
+      "comments": [
+        "Dành ít phút trò chuyện với người thân hoặc bạn bè giúp tinh thần thoải mái hơn.",
+        "Anh chị có thể xem một chương trình vui, nghe nhạc quen thuộc hoặc nhớ lại kỷ niệm đẹp.",
+        "Việc sinh hoạt cùng cộng đồng, câu lạc bộ cũng giúp ngày dài bớt lẻ loi.",
+        "Hãy chia sẻ với con cháu những điều anh chị đang nghĩ, họ sẽ rất vui.",
+        "Điều gì khiến anh chị cười nhiều nhất gần đây?"
+      ]
+    }
   ]
 }

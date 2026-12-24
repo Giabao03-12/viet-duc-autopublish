@@ -103,5 +103,40 @@
         "Anh chị thường ngồi làm việc hoặc xem điện thoại mấy giờ mỗi ngày?"
       ]
     }
+  ],
+  "2026-12-25": [
+    {
+      "message": "Một ly nước ấm buổi sáng là thói quen nhỏ nhưng nhiều anh chị muốn duy trì mỗi ngày 👇",
+      "manual": true,
+      "comments": [
+        "Sau một đêm dài, cơ thể cần được bổ sung nước, anh chị có thể uống từng ngụm nhỏ.",
+        "Nước ấm vừa phải, không quá nóng, để tránh làm bỏng miệng và cổ họng.",
+        "Anh chị nên uống trước bữa sáng khoảng 15 đến 30 phút.",
+        "Nếu có bệnh lý đặc biệt về uống nước, anh chị hãy hỏi ý kiến bác sĩ.",
+        "Buổi sáng anh chị thường uống gì đầu tiên?"
+      ]
+    },
+    {
+      "message": "Làn da và mái tóc đẹp cũng cần một bữa ăn đủ chất, anh chị thử xem nhé 👇",
+      "manual": true,
+      "comments": [
+        "Anh chị nên ăn đủ đạm từ cá, trứng, đậu hũ và thịt nạc trong bữa cơm.",
+        "Rau xanh và trái cây tươi giúp bữa ăn thêm cân đối và nhiều màu sắc.",
+        "Hạn chế đồ ngọt, nước ngọt có ga và đồ chiên rán nhiều dầu.",
+        "Uống đủ nước và ngủ đủ giấc cũng góp phần để anh chị có vẻ ngoài tươi tắn hơn.",
+        "Anh chị đang chăm sóc làn da và mái tóc của mình thế nào?"
+      ]
+    },
+    {
+      "message": "Kéo giãn nhẹ nhàng trước khi ngủ giúp nhiều người dễ chịu hơn, anh chị thử vài động tác này 👇",
+      "manual": true,
+      "comments": [
+        "Anh chị ngồi trên giường, duỗi thẳng hai chân và từ từ cúi người về phía trước trong khả năng của mình.",
+        "Giữ khoảng 15 đến 20 giây rồi thở ra chậm, không cố gắng quá mức.",
+        "Xoay nhẹ cổ và vai để thả lỏng phần trên của cơ thể.",
+        "Nếu thấy đau, anh chị hãy dừng lại ngay.",
+        "Anh chị có thói quen vận động nhẹ trước khi đi ngủ không?"
+      ]
+    }
   ]
 }
