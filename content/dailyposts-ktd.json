@@ -173,5 +173,40 @@
         "Trái cây nào anh chị thích nhất ạ?"
       ]
     }
+  ],
+  "2026-12-27": [
+    {
+      "message": "Rửa mặt nhẹ nhàng bằng nước ấm vừa phải mỗi sáng giúp anh chị bắt đầu ngày mới tươi tắn hơn 👇",
+      "manual": true,
+      "comments": [
+        "Anh chị nên dùng nước ấm vừa phải, không quá nóng để tránh làm da khô.",
+        "Dùng khăn mềm thấm nhẹ, không chà xát mạnh lên da mặt.",
+        "Dưỡng ẩm nhẹ sau khi rửa mặt nếu da anh chị hay bị khô.",
+        "Nếu da có dấu hiệu bất thường, anh chị hãy hỏi ý kiến bác sĩ da liễu.",
+        "Anh chị thường rửa mặt vào lúc nào trong ngày?"
+      ]
+    },
+    {
+      "message": "Một bữa tối nhẹ nhàng với cá, rau xanh giúp anh chị ngủ dễ chịu hơn sau một ngày dài 👇",
+      "manual": true,
+      "comments": [
+        "Anh chị có thể chọn cá hấp, rau luộc và một chén canh nhẹ.",
+        "Ăn tối sớm, cách giờ đi ngủ khoảng 2 đến 3 tiếng.",
+        "Hạn chế đồ chiên rán và đồ ngọt vào buổi tối.",
+        "Uống nước ấm vừa phải thay vì đồ uống có đường.",
+        "Bữa tối của anh chị thường có những món gì ạ?"
+      ]
+    },
+    {
+      "message": "Dành vài phút chải tóc nhẹ nhàng mỗi ngày cũng là cách chăm sóc bản thân đơn giản 👇",
+      "manual": true,
+      "comments": [
+        "Anh chị chọn lược răng thưa, chải từ ngọn lên chân tóc để tránh gãy rụng.",
+        "Chải nhẹ nhàng, không kéo mạnh khi tóc bị rối.",
+        "Gội đầu bằng nước ấm vừa phải và xả sạch.",
+        "Ăn uống đủ chất cũng góp phần giúp mái tóc khỏe đẹp hơn.",
+        "Anh chị chăm sóc mái tóc của mình thế nào ạ?"
+      ]
+    }
   ]
 }
