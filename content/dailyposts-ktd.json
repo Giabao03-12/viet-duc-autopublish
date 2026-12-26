@@ -138,5 +138,40 @@
         "Anh chị có thói quen vận động nhẹ trước khi đi ngủ không?"
       ]
     }
+  ],
+  "2026-12-26": [
+    {
+      "message": "Đi ra ngoài ban ngày, anh chị nhớ che chắn nắng bằng nón, khẩu trang và áo dài tay nhé 👇",
+      "manual": true,
+      "comments": [
+        "Nón rộng vành giúp che nắng cho mặt và cổ khi anh chị đi ngoài trời.",
+        "Anh chị nên chọn áo thoáng, màu sáng để đỡ nóng khi che chắn.",
+        "Tìm chỗ râm mát để nghỉ khi ở ngoài trời lâu.",
+        "Uống đủ nước để cơ thể không bị khô và mệt.",
+        "Anh chị thường che chắn nắng bằng cách nào ạ?"
+      ]
+    },
+    {
+      "message": "Giấc ngủ đủ và đều đặn góp phần giúp anh chị có vẻ ngoài tươi tắn hơn mỗi sáng 👇",
+      "manual": true,
+      "comments": [
+        "Anh chị nên đi ngủ và thức dậy vào giờ giống nhau mỗi ngày.",
+        "Phòng ngủ yên tĩnh, tối vừa phải sẽ giúp giấc ngủ êm hơn.",
+        "Hạn chế dùng điện thoại sát giờ ngủ để dễ thư giãn.",
+        "Một tách nước ấm hoặc nghe nhạc nhẹ trước khi ngủ cũng là thói quen nhiều người thích.",
+        "Tối qua anh chị ngủ có ngon không ạ?"
+      ]
+    },
+    {
+      "message": "Một đĩa trái cây tươi sau bữa ăn làm anh chị thấy bữa cơm thêm tròn vị, thử xem nhé 👇",
+      "manual": true,
+      "comments": [
+        "Anh chị có thể chọn đu đủ, cam, bưởi hoặc chuối tùy mùa và sở thích.",
+        "Ăn một lượng vừa phải, không ăn quá nhiều một lúc.",
+        "Rửa trái cây kỹ dưới vòi nước chảy trước khi ăn.",
+        "Người cần theo dõi đường huyết nên hỏi bác sĩ về loại và lượng trái cây phù hợp.",
+        "Trái cây nào anh chị thích nhất ạ?"
+      ]
+    }
   ]
 }
