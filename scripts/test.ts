@@ -3,6 +3,7 @@
  * Chạy: npm test
  */
 process.env.MOCK_LLM = "1";
+process.env.YT_VIA_BUFFER = "1"; // test đường Buffer YouTube; mặc định thật là TẮT (đăng bằng Zapier)
 process.env.MOCK_META = "1";
 process.env.SKIP_IMAGE_CHECK = "1";
 process.env.PUBLIC_BASE_URL = "https://example.test";

@@ -9,7 +9,7 @@
  */
 import { approvedClaims } from "./catalog";
 import { checkContent } from "./compliance";
-import { MIN_LEAD_MIN, SLOTS, TIKTOK_BACKFILL, TZ_OFFSET_MIN, YT_ALREADY_POSTED, YT_HOLD, YT_QUEUE_FROM, env, ictParts } from "./config";
+import { MIN_LEAD_MIN, SLOTS, TIKTOK_BACKFILL, TZ_OFFSET_MIN, ytViaBuffer, YT_ALREADY_POSTED, YT_HOLD, YT_QUEUE_FROM, env, ictParts } from "./config";
 import { nextSlotInstant } from "./config";
 import { log } from "./log";
 import { notify } from "./notify";
@@ -218,6 +218,10 @@ async function reconcileYoutube(now: Date): Promise<string[]> {
  */
 export async function fillYoutubeSlots(now: Date = new Date()): Promise<string[]> {
   if (!bufferConfigured()) return [];
+  if (!ytViaBuffer()) { // YouTube đăng bằng Zapier (tác vụ máy tính); dọn các bài YouTube còn hẹn trong Buffer để khỏi đăng trùng
+    await cancelYoutube(now);
+    return ["YouTube: đăng bằng Zapier, Buffer không hẹn YouTube"];
+  }
   const out: string[] = [];
   try {
     const store = getStore();
