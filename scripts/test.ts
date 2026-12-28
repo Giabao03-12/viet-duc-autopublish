@@ -400,6 +400,57 @@ async function main() {
     t("Ngày chưa có nội dung thì bỏ qua", r3.status === "no-content", JSON.stringify(r3));
   }
 
+
+  // ── YouTube API trực tiếp (tải theo đoạn, không đăng trùng, hạn mức theo giờ) ──
+  {
+    const { runYoutube, youtubeAllowed } = await import("../lib/youtube");
+    const { getStore } = await import("../lib/store");
+    const vids = await import("../lib/videos");
+    process.env.YT_CLIENT_ID = "id"; process.env.YT_CLIENT_SECRET = "sec"; process.env.YT_REFRESH_TOKEN = "rt";
+    const SIZE = 20 * 1048576;
+    const mk = (n: string, created: string, title: string) => ({ id: "viet-duc-suc-khoe-" + n, driveFileId: "F" + n, fileName: "v" + n + ".mp4", createdTime: created, title, caption: "Anh chị có hay đi bộ nhẹ nhàng sau bữa ăn tối cùng gia đình không ạ?\\n\\nViệt Đức chia sẻ vài ý chính:\\n• Đi bộ nhẹ nhàng giúp cơ thể thư giãn sau một ngày dài.\\n• Nên chọn giày êm chân và quãng đường vừa sức mình.\\n• Uống đủ nước và mặc đồ thoáng mát khi vận động.\\n\\nAnh chị thường đi bộ lúc nào trong ngày? Bình luận cho Việt Đức biết nhé!", hashtags: ["#VietDucSongKhoe", "#VanDong", "#SongKhoe"] });
+    vids.setVideoQueueForTest([mk("301", "2030-01-02T00:00:00Z", "Video ba linh một"), mk("302", "2030-01-03T00:00:00Z", "Video ba linh hai"), mk("303", "2030-01-01T00:00:00Z", "Đã có trên kênh")]);
+    const calls: string[] = []; let finals = 0; let putN = 0; let failPut = false;
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
+      const url = String(u); calls.push((init?.method ?? "GET") + " " + url.split("?")[0]);
+      if (url.includes("oauth2.googleapis.com")) return new Response(JSON.stringify({ access_token: "tok" }), { status: 200 });
+      if (url.includes("/channels?")) return new Response(JSON.stringify({ items: [{ contentDetails: { relatedPlaylists: { uploads: "UU1" } } }] }), { status: 200 });
+      if (url.includes("/playlistItems")) return new Response(JSON.stringify({ items: [{ snippet: { title: "Đã có trên kênh" } }] }), { status: 200 });
+      if (url.includes("drive.usercontent.google.com")) {
+        const m = /bytes=(\d+)-(\d+)/.exec(String((init?.headers as Record<string, string>)?.Range));
+        const a = Number(m![1]), b = Math.min(Number(m![2]), SIZE - 1);
+        return new Response(new Uint8Array(a === 0 && b === 0 ? 1 : b - a + 1), { status: 206, headers: { "content-range": "bytes " + a + "-" + b + "/" + SIZE } });
+      }
+      if (url.includes("uploadType=resumable")) return new Response("{}", { status: 200, headers: { location: "https://upload.example/session1" } });
+      if (url.startsWith("https://upload.example/")) {
+        putN++; if (failPut) return new Response("boom", { status: 503 });
+        const cr = String((init?.headers as Record<string, string>)["Content-Range"]); const end = Number(/-(\d+)\//.exec(cr)![1]);
+        if (end + 1 >= SIZE) { finals++; return new Response(JSON.stringify({ id: "YT" + finals }), { status: 200 }); }
+        return new Response("", { status: 308, headers: { range: "bytes=0-" + end } });
+      }
+      return new Response("{}", { status: 404 });
+    }) as typeof fetch;
+    try {
+      t("YouTube API: 08:00 chưa tới giờ nên không tải", youtubeAllowed(new Date("2030-01-05T01:00:00Z")) === 0 && (await runYoutube(new Date("2030-01-05T01:00:00Z"))).join().includes("chưa tới giờ"));
+      t("YouTube API: 11:30 được 1, 19:30 được 2", youtubeAllowed(new Date("2030-01-05T04:30:00Z")) === 1 && youtubeAllowed(new Date("2030-01-05T12:30:00Z")) === 2);
+      const noon = new Date("2030-01-05T04:30:00Z");
+      const r1 = (await runYoutube(noon)).join(" | ");
+      t("YouTube API: đăng video cũ nhất chưa có trên kênh (bỏ video trùng tiêu đề)", /v301\.mp4.*youtu\.be\/YT1/.test(r1) && finals === 1, r1);
+      const f0 = finals;
+      const r2 = (await runYoutube(noon)).join(" | ");
+      t("YouTube API: chạy lại cùng buổi không đăng thêm", finals === f0 && /đủ 1 video/.test(r2), r2);
+      const eve = new Date("2030-01-05T12:30:00Z");
+      failPut = true; const r3 = (await runYoutube(eve)).join(" | ");
+      t("YouTube API: lỗi giữa chừng thì báo lỗi, giữ việc dở", /lỗi/.test(r3) && !!(await getStore().get("yta:job")), r3);
+      failPut = false; const putBefore = putN; const r4 = (await runYoutube(eve)).join(" | ");
+      t("YouTube API: lượt sau tiếp tục việc dở và đăng đúng video 302", /v302\.mp4.*YT2/.test(r4) && finals === 2 && putN > putBefore, r4);
+      t("YouTube API: xong thì xoá việc dở", !(await getStore().get("yta:job")));
+      const r5 = (await runYoutube(eve)).join(" | ");
+      t("YouTube API: đủ 2 video/ngày thì dừng", finals === 2 && /đủ 2 video/.test(r5), r5);
+    } finally { globalThis.fetch = realFetch; vids.setVideoQueueForTest(null); delete process.env.YT_CLIENT_ID; delete process.env.YT_CLIENT_SECRET; delete process.env.YT_REFRESH_TOKEN; }
+  }
+
   console.log(`\n${pass} PASS / ${failN} FAIL`);
   process.exit(failN ? 1 : 0);
 }
