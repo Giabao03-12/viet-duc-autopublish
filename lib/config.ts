@@ -39,7 +39,7 @@ export const YT_QUEUE_FROM = "2026-11-30T13:14:00Z"; // từ video 52; các vide
 /** Buffer gói miễn phí chỉ cho 1 video YouTube/ngày (LimitReachedError mỗi ngày) -> từ 27/12/2026 YouTube đăng 2 video/ngày bằng Zapier (tác vụ 11:30 và 19:30), Buffer chỉ lo TikTok. */
 export const ytViaBuffer = (): boolean => process.env.YT_VIA_BUFFER === "1"; // mặc định TẮT; chỉ bật khi nâng gói Buffer
 export const YT_HOLD = ["viet-duc-suc-khoe-76"];
-export const YT_ALREADY_POSTED = ["54", "55", "59", "63", "66", "68", "76", "81", "86", "88", "90", "92", "96", "100"].map((n) => `viet-duc-suc-khoe-${n}`);
+export const YT_ALREADY_POSTED = ["54", "55", "59", "63", "66", "68", "76", "81", "86", "88", "90", "92", "96", "97", "100"].map((n) => `viet-duc-suc-khoe-${n}`);
 
 /** Video đã đăng Facebook từ trước khi nối Buffer nên chưa lên TikTok – đăng bù (chủ page đồng ý 07/12/2026). Mỗi video một giờ VN (HH:MM), tránh khung của video khác. */
 export const TIKTOK_BACKFILL: { id: string; at: string }[] = [
