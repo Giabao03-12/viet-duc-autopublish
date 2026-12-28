@@ -451,6 +451,20 @@ async function main() {
     } finally { globalThis.fetch = realFetch; vids.setVideoQueueForTest(null); delete process.env.YT_CLIENT_ID; delete process.env.YT_CLIENT_SECRET; delete process.env.YT_REFRESH_TOKEN; }
   }
 
+
+  // ── Bài chữ phông nền hẹn bằng API ──
+  {
+    const { scheduleTextPosts, presetFor, BG_PRESETS } = await import("../lib/textposts");
+    await saveSettings({ autoEnabled: true, updatedAt: new Date().toISOString(), updatedBy: "test" });
+    const at = new Date("2026-12-28T12:00:00Z"); // 19:00 VN ngày 28/12 -> hẹn ngày 29/12
+    const r1 = await scheduleTextPosts(at);
+    const n1 = r1.filter((x) => x.startsWith("Đã hẹn bài chữ"));
+    t("Bài chữ: hẹn đủ 6 bài Sống Khỏe + 3 bài Khoẻ Trẻ Đẹp của ngày mai", n1.length === 9, r1.join(" | "));
+    const r2 = await scheduleTextPosts(at);
+    t("Bài chữ: chạy lại không hẹn trùng", r2.filter((x) => x.startsWith("Đã hẹn bài chữ")).length === 0, r2.join(" | "));
+    t("Bài chữ: chọn phông theo tên màu, mã số, hoặc xoay vòng", presetFor("purple", 0, 1) === BG_PRESETS.purple && presetFor("123456789", 0, 1) === "123456789" && presetFor(undefined, 5, 2) === BG_PRESETS.red);
+  }
+
   console.log(`\n${pass} PASS / ${failN} FAIL`);
   process.exit(failN ? 1 : 0);
 }

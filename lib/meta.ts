@@ -330,3 +330,10 @@ export async function probeBackgroundPost(message: string, presetId: string, day
   } catch (e) { out.error = (e as Error).message; }
   return out;
 }
+
+/** Hẹn giờ bài chữ có phông nền (Facebook tự đăng đúng giờ). Trả về id bài hẹn. */
+export async function scheduleTextWithBackground(message: string, presetId: string, whenMs: number): Promise<string> {
+  if (isMockMeta()) return `MOCKTEXT_${Math.floor(whenMs / 1000)}`;
+  const r = await graph<{ id: string }>("POST", `/${pageId()}/feed`, { message, published: false, scheduled_publish_time: Math.floor(whenMs / 1000), text_format_preset_id: presetId });
+  return r.id;
+}

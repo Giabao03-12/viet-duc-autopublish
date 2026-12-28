@@ -17,7 +17,7 @@ import { getStore } from "./store";
  * manual: bài được hẹn giờ sẵn trên Facebook (phông nền của Facebook, chỉ đăng được bằng giao diện web).
  * Hệ thống KHÔNG đăng, chỉ tìm bài đã lên theo đúng câu chữ rồi bình luận.
  */
-export interface DailyPost { image?: string; manual?: boolean; message: string; comments: string[] }
+export interface DailyPost { image?: string; manual?: boolean; bg?: string; message: string; comments: string[] }
 const FILES = { sk: postsFile, ktd: ktdFile } as unknown as Record<ChannelId, Record<string, DailyPost[]>>;
 
 type Rec =
