@@ -313,3 +313,20 @@ export async function deleteRemote(id: string): Promise<void> {
   if (isMockMeta()) return;
   await graph("DELETE", `/${id}`);
 }
+
+/**
+ * Thử bài chữ có phông nền (text_format_preset_id): hẹn giờ xa -> đọc lại -> XOÁ NGAY. Chỉ dùng cho endpoint quản trị.
+ * Không bao giờ để lại bài; nếu xoá lỗi thì trả về id để xoá tay.
+ */
+export async function probeBackgroundPost(message: string, presetId: string, daysAhead = 5): Promise<{ presetId: string; created?: string; readBack?: unknown; deleted?: boolean; error?: string }> {
+  const out: { presetId: string; created?: string; readBack?: unknown; deleted?: boolean; error?: string } = { presetId };
+  if (isMockMeta()) return { ...out, created: "MOCK", deleted: true };
+  try {
+    const ts = Math.floor(Date.now() / 1000) + daysAhead * 86400;
+    const r = await graph<{ id: string }>("POST", `/${pageId()}/feed`, { message, published: false, scheduled_publish_time: ts, text_format_preset_id: presetId });
+    out.created = r.id;
+    try { out.readBack = await graph<unknown>("GET", `/${r.id}`, { fields: "id,message,is_published,scheduled_publish_time,full_picture,attachments{type}" }); } catch (e) { out.readBack = `đọc lại lỗi: ${(e as Error).message}`; }
+    try { await graph("DELETE", `/${r.id}`); out.deleted = true; } catch (e) { out.deleted = false; out.error = `XOÁ TAY bài ${r.id}: ${(e as Error).message}`; }
+  } catch (e) { out.error = (e as Error).message; }
+  return out;
+}
