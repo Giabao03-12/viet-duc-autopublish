@@ -208,5 +208,40 @@
         "Anh chị chăm sóc mái tóc của mình thế nào ạ?"
       ]
     }
+  ],
+  "2026-12-28": [
+    {
+      "message": "Thoa kem chống nắng trước khi ra ngoài là thói quen chăm sóc da đơn giản mà nhiều chị em duy trì 👇",
+      "manual": true,
+      "comments": [
+        "Ánh nắng có thể làm da sạm và nhanh xuất hiện nếp nhăn nếu tiếp xúc lâu ngày mà không che chắn.",
+        "Anh chị nên thoa kem chống nắng khoảng 15 phút trước khi ra ngoài để kem bám đều trên da.",
+        "Ngoài kem chống nắng, mũ rộng vành, khẩu trang và áo dài tay cũng giúp che chắn tốt.",
+        "Nếu ở ngoài lâu, anh chị nên thoa lại sau vài giờ.",
+        "Anh chị có dùng kem chống nắng mỗi ngày không? Chia sẻ cho Việt Đức nhé."
+      ]
+    },
+    {
+      "message": "Uống đủ nước trong ngày giúp da trông mềm mịn và tươi tắn hơn, anh chị nhớ nhé 👇",
+      "manual": true,
+      "comments": [
+        "Cơ thể cần nước cho nhiều hoạt động, trong đó có việc giữ cho làn da đủ ẩm.",
+        "Anh chị nên uống nước rải đều trong ngày, không dồn uống nhiều một lúc.",
+        "Có thể đặt một chai nước trên bàn làm việc để dễ nhớ uống.",
+        "Các món canh, trái cây tươi cũng góp thêm nước cho cơ thể.",
+        "Một ngày anh chị uống khoảng mấy cốc nước? Bình luận cho Việt Đức biết nhé."
+      ]
+    },
+    {
+      "message": "Ngủ đúng giờ và đủ giấc là cách chăm sóc nhan sắc nhẹ nhàng mà không tốn kém 👇",
+      "manual": true,
+      "comments": [
+        "Khi ngủ đủ, anh chị thường thấy tinh thần tỉnh táo và gương mặt tươi tắn hơn.",
+        "Anh chị nên đi ngủ và thức dậy vào giờ cố định, kể cả cuối tuần, để cơ thể quen nhịp nghỉ.",
+        "Trước giờ ngủ, hãy hạn chế xem điện thoại và uống nước có cà phê.",
+        "Phòng ngủ thoáng mát, yên tĩnh sẽ giúp giấc ngủ dễ chịu hơn.",
+        "Anh chị thường đi ngủ lúc mấy giờ? Chia sẻ cho Việt Đức nhé."
+      ]
+    }
   ]
 }
