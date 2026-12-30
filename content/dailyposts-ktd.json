@@ -278,5 +278,75 @@
         "Anh chị có thói quen chăm da buổi tối thế nào? Chia sẻ cho Việt Đức nhé."
       ]
     }
+  ],
+  "2026-12-30": [
+    {
+      "message": "Rửa mặt nhẹ nhàng bằng nước ấm vừa phải mỗi sáng giúp làn da sạch sẽ, dễ chịu hơn 👇",
+      "manual": true,
+      "comments": [
+        "Buổi sáng, da cần được làm sạch nhẹ nhàng để bắt đầu ngày mới.",
+        "Anh chị nên dùng nước ấm vừa phải, tránh nước quá nóng làm da khô.",
+        "Dùng khăn mềm thấm nhẹ, không chà xát mạnh lên da mặt.",
+        "Sau đó có thể thoa kem dưỡng ẩm phù hợp với loại da.",
+        "Buổi sáng anh chị chăm sóc da như thế nào? Chia sẻ cho Việt Đức nhé."
+      ]
+    },
+    {
+      "message": "Đắp khăn ấm lên mặt vài phút sau ngày dài là cách thư giãn đơn giản mà nhiều chị em yêu thích 👇",
+      "manual": true,
+      "comments": [
+        "Khăn ấm mang lại cảm giác dễ chịu, thư giãn sau một ngày làm việc.",
+        "Anh chị nên thử nhiệt độ khăn trước, tránh quá nóng gây bỏng da.",
+        "Chỉ nên đắp vài phút, không cần quá lâu.",
+        "Sau đó rửa mặt sạch và dưỡng ẩm nhẹ nhàng.",
+        "Anh chị có thói quen thư giãn nào cho da? Bình luận cho Việt Đức biết nhé."
+      ]
+    },
+    {
+      "message": "Đội mũ rộng vành hoặc che ô khi ra nắng là cách bảo vệ làn da đơn giản mỗi ngày 👇",
+      "manual": true,
+      "comments": [
+        "Ánh nắng buổi trưa thường gắt, che chắn đúng cách giúp da đỡ mệt mỏi.",
+        "Ngoài mũ và ô, anh chị có thể dùng khẩu trang, áo khoác mỏng khi ra ngoài.",
+        "Kem chống nắng cũng là lựa chọn quen thuộc, nhớ thoa lại khi ở ngoài lâu.",
+        "Hạn chế ra nắng lúc quá gắt nếu không cần thiết.",
+        "Anh chị thường che nắng bằng cách nào? Chia sẻ cho Việt Đức nhé."
+      ]
+    }
+  ],
+  "2026-12-31": [
+    {
+      "message": "Dưỡng ẩm cho da sau khi tắm khi da còn hơi ẩm giúp da mềm mại hơn mỗi ngày 👇",
+      "manual": true,
+      "comments": [
+        "Sau khi tắm, da dễ khô nếu không được dưỡng ẩm kịp thời.",
+        "Anh chị thấm nhẹ nước trên da rồi thoa kem dưỡng đều tay.",
+        "Chọn sản phẩm phù hợp với da, thử một vùng nhỏ trước khi dùng.",
+        "Da khô ở khuỷu tay, đầu gối có thể thoa thêm một lớp mỏng.",
+        "Anh chị thường dưỡng da vào lúc nào? Chia sẻ cho Việt Đức nhé."
+      ]
+    },
+    {
+      "message": "Massage nhẹ nhàng vùng quanh mắt bằng đầu ngón tay giúp thư giãn sau ngày nhìn màn hình nhiều 👇",
+      "manual": true,
+      "comments": [
+        "Nhìn màn hình lâu, vùng quanh mắt dễ mỏi, vài động tác nhẹ nhàng giúp dễ chịu hơn.",
+        "Anh chị dùng đầu ngón tay, miết nhẹ theo vòng tròn nhỏ, không ấn mạnh.",
+        "Nên rửa tay sạch trước khi chạm lên mặt.",
+        "Cho mắt nghỉ ngơi bằng cách nhìn xa vài phút mỗi giờ.",
+        "Anh chị làm gì để mắt đỡ mỏi? Bình luận cho Việt Đức nhé."
+      ]
+    },
+    {
+      "message": "Ngủ đủ giấc và giữ tinh thần vui vẻ là cách chăm sóc nhan sắc nhẹ nhàng mà không tốn kém 👇",
+      "manual": true,
+      "comments": [
+        "Giấc ngủ đều đặn giúp gương mặt trông tươi tắn hơn mỗi sáng.",
+        "Anh chị nên đi ngủ và thức dậy vào giờ cố định nếu có thể.",
+        "Giữ tinh thần thoải mái, dành thời gian cho việc mình yêu thích.",
+        "Kết hợp ăn uống đủ chất và uống đủ nước mỗi ngày.",
+        "Anh chị có bí quyết giữ vẻ tươi tắn nào không? Chia sẻ cho Việt Đức nhé."
+      ]
+    }
   ]
 }

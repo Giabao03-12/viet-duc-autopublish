@@ -683,5 +683,141 @@
         "Anh chị có thói quen ngâm chân buổi tối không? Bình luận cho Việt Đức biết nhé."
       ]
     }
+  ],
+  "2026-12-30": [
+    {
+      "message": "Uống một cốc nước ấm sau khi thức dậy là thói quen nhẹ nhàng nhiều gia đình duy trì mỗi sáng 👇",
+      "manual": true,
+      "comments": [
+        "Sau một đêm ngủ, cơ thể cần được bổ sung nước. Một cốc nước ấm vừa phải khiến nhiều người thấy dễ chịu hơn.",
+        "Anh chị nên uống từ từ từng ngụm nhỏ, không cần uống quá nhiều một lúc.",
+        "Nước ấm vừa miệng, không quá nóng để tránh làm bỏng miệng và cổ họng.",
+        "Có thể duy trì thói quen này đều đặn mỗi sáng cùng với bữa sáng nhẹ.",
+        "Buổi sáng anh chị thường uống gì đầu tiên? Chia sẻ cho Việt Đức nhé."
+      ]
+    },
+    {
+      "message": "Một bát cháo trắng ăn cùng ít rau luộc là bữa sáng thanh đạm, dễ ăn cho cả nhà 👇",
+      "manual": true,
+      "comments": [
+        "Cháo trắng nấu mềm là món quen thuộc, dễ ăn với nhiều lứa tuổi.",
+        "Anh chị có thể ăn kèm rau luộc hoặc chút thịt nạc băm cho bữa ăn cân đối hơn.",
+        "Nên nêm vừa miệng, không nấu quá mặn.",
+        "Nấu lượng vừa đủ ăn để cháo luôn nóng và tươi.",
+        "Nhà anh chị thích ăn cháo với món gì nhất? Bình luận cho Việt Đức biết nhé."
+      ]
+    },
+    {
+      "message": "Đi bộ nhẹ nhàng khoảng mười lăm phút sau bữa trưa là thói quen nhiều anh chị lựa chọn 👇",
+      "manual": true,
+      "comments": [
+        "Sau bữa ăn, đi bộ chậm giúp người cảm thấy nhẹ nhàng hơn so với ngồi hay nằm ngay.",
+        "Anh chị chỉ cần đi với tốc độ vừa phải, không cần đi nhanh hay đi xa.",
+        "Chọn nơi thoáng mát, giày dép thoải mái để việc đi bộ dễ chịu.",
+        "Nếu thấy mệt hoặc không khoẻ, anh chị nên nghỉ và hỏi ý kiến bác sĩ.",
+        "Anh chị thường đi bộ vào lúc nào trong ngày? Chia sẻ cho Việt Đức nhé."
+      ]
+    },
+    {
+      "message": "Một đĩa cam hoặc bưởi bóc sẵn buổi chiều là món tráng miệng tươi mát cho cả gia đình 👇",
+      "manual": true,
+      "comments": [
+        "Trái cây tươi là món ăn vặt quen thuộc, dễ chuẩn bị vào buổi chiều.",
+        "Anh chị nên chọn trái cây theo mùa, rửa sạch trước khi ăn.",
+        "Ăn vừa đủ, không cần ăn quá nhiều trong một lần.",
+        "Có thể bóc sẵn để cả nhà tiện lấy ăn trong lúc xem tivi hay trò chuyện.",
+        "Anh chị thích ăn loại trái cây nào nhất? Bình luận cho Việt Đức nhé."
+      ]
+    },
+    {
+      "message": "Tắt bớt đèn và cất điện thoại sớm một chút giúp không gian buổi tối yên tĩnh hơn 👇",
+      "manual": true,
+      "comments": [
+        "Buổi tối, không gian yên tĩnh giúp tinh thần thư thái hơn trước khi đi ngủ.",
+        "Anh chị có thể đặt điện thoại ở xa giường để khỏi bị cuốn vào màn hình.",
+        "Thay vào đó, đọc vài trang sách hoặc trò chuyện cùng người thân.",
+        "Giữ phòng ngủ thoáng mát, gọn gàng cũng giúp dễ chịu hơn.",
+        "Buổi tối anh chị thường làm gì để thư giãn? Chia sẻ cho Việt Đức nhé."
+      ]
+    },
+    {
+      "message": "Một tách trà gừng ấm vào buổi tối là thức uống quen thuộc của nhiều gia đình ngày se lạnh 👇",
+      "manual": true,
+      "comments": [
+        "Trà gừng pha loãng vừa miệng là thức uống ấm áp, quen thuộc trong những ngày trời lạnh.",
+        "Anh chị có thể thêm chút mật ong nếu thích vị ngọt nhẹ.",
+        "Không nên uống quá đặc hoặc quá nóng.",
+        "Người có vấn đề về dạ dày nên hỏi ý kiến bác sĩ trước khi dùng thường xuyên.",
+        "Ngày lạnh anh chị thường uống gì cho ấm? Bình luận cho Việt Đức biết nhé."
+      ]
+    }
+  ],
+  "2026-12-31": [
+    {
+      "message": "Bắt đầu ngày mới bằng vài hơi thở sâu chậm rãi giúp anh chị thấy tinh thần thoải mái hơn 👇",
+      "manual": true,
+      "comments": [
+        "Sáng dậy, dành một phút hít thở chậm giúp đầu óc tỉnh táo và nhẹ nhàng.",
+        "Anh chị hít vào bằng mũi, thở ra từ từ bằng miệng, lặp lại vài lần.",
+        "Có thể ngồi hoặc đứng thẳng, vai thả lỏng.",
+        "Nếu thấy chóng mặt, anh chị nên dừng lại và nghỉ ngơi.",
+        "Buổi sáng anh chị thường làm gì đầu tiên? Chia sẻ cho Việt Đức nhé."
+      ]
+    },
+    {
+      "message": "Một bát canh rau cải nấu thịt bằm là món quen thuộc, thanh đạm cho bữa cơm ngày cuối năm 👇",
+      "manual": true,
+      "comments": [
+        "Canh rau cải nấu nhanh, dễ ăn, hợp với nhiều bữa cơm gia đình.",
+        "Anh chị nên nêm vừa miệng và không nấu rau quá nhừ.",
+        "Có thể thêm chút gừng thái sợi cho thơm và ấm bụng.",
+        "Bữa cơm nên có canh, rau và đạm cho cân đối.",
+        "Nhà anh chị thích nấu canh gì nhất? Bình luận cho Việt Đức biết nhé."
+      ]
+    },
+    {
+      "message": "Giãn cơ nhẹ nhàng vài phút giữa buổi làm việc giúp anh chị thấy người đỡ mỏi hơn 👇",
+      "manual": true,
+      "comments": [
+        "Ngồi lâu dễ khiến vai gáy và lưng mỏi, vài động tác giãn cơ nhẹ nhàng sẽ dễ chịu hơn.",
+        "Anh chị đứng dậy, vươn tay lên cao rồi thả lỏng, lặp lại vài lần.",
+        "Xoay nhẹ cổ tay, cổ chân để thư giãn các khớp.",
+        "Nếu thấy đau, anh chị nên dừng lại và hỏi ý kiến bác sĩ.",
+        "Anh chị thường nghỉ giải lao giữa giờ như thế nào? Chia sẻ cho Việt Đức nhé."
+      ]
+    },
+    {
+      "message": "Một đĩa đu đủ chín ăn buổi chiều là món tráng miệng mềm ngọt, quen thuộc với nhiều gia đình 👇",
+      "manual": true,
+      "comments": [
+        "Đu đủ chín mềm, dễ ăn, thích hợp làm món ăn nhẹ buổi chiều.",
+        "Anh chị nên chọn quả chín tự nhiên và rửa sạch trước khi ăn.",
+        "Ăn vừa đủ, không cần quá nhiều trong một lần.",
+        "Có thể ăn cùng cả nhà trong lúc trò chuyện cuối ngày.",
+        "Anh chị thích ăn trái cây nào vào buổi chiều? Bình luận cho Việt Đức nhé."
+      ]
+    },
+    {
+      "message": "Cuối năm, dành một buổi tối quây quần ăn cơm cùng gia đình là niềm vui giản dị của nhiều nhà 👇",
+      "manual": true,
+      "comments": [
+        "Những ngày cuối năm, bữa cơm đông đủ cả nhà thường mang lại cảm giác ấm áp.",
+        "Anh chị có thể cùng nhau nấu vài món đơn giản, ai cũng góp một tay.",
+        "Ăn chậm, trò chuyện vui vẻ để bữa cơm thêm trọn vẹn.",
+        "Nhớ nghỉ ngơi hợp lý, không thức quá khuya.",
+        "Gia đình anh chị thường làm gì vào tối cuối năm? Chia sẻ cho Việt Đức nhé."
+      ]
+    },
+    {
+      "message": "Một cốc sữa ấm hoặc tách trà nhạt trước khi ngủ giúp anh chị thư giãn sau ngày dài 👇",
+      "manual": true,
+      "comments": [
+        "Thức uống ấm vừa phải vào buổi tối khiến nhiều người cảm thấy dễ chịu hơn.",
+        "Anh chị nên uống từ từ, không uống quá no trước giờ ngủ.",
+        "Tránh trà đặc hoặc cà phê vào buổi tối.",
+        "Giữ phòng ngủ yên tĩnh, thoáng mát để nghỉ ngơi tốt hơn.",
+        "Buổi tối anh chị hay uống gì trước khi ngủ? Bình luận cho Việt Đức nhé."
+      ]
+    }
   ]
 }
