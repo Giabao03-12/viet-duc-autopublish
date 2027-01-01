@@ -115,6 +115,14 @@
     {
       "path": "/api/cron/textposts",
       "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron/autoposts",
+      "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/autoposts",
+      "schedule": "0 23 * * *"
     }
   ]
 }

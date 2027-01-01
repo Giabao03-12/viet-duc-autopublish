@@ -74,6 +74,7 @@ function extractJson<T>(text: string): T {
 }
 
 let client: Anthropic | null = null;
+export async function askClaude(system: string, user: string, maxTokens = 12000): Promise<string> { return ask(system, user, maxTokens); }
 async function ask(system: string, user: string, maxTokens = 12000): Promise<string> {
   if (!env("ANTHROPIC_API_KEY")) throw new Error("Thiếu ANTHROPIC_API_KEY");
   client ??= new Anthropic({ apiKey: env("ANTHROPIC_API_KEY") });

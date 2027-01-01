@@ -5,7 +5,7 @@
  * Phông nền: mỗi bài ghi "bg" (tên màu) hoặc tự xoay vòng. Mã phông lấy từ tài liệu Publer, chủ page kiểm tra bằng mắt.
  */
 import { DAILY_POST_HOURS, TZ_OFFSET_MIN, ictParts, type ChannelId } from "./config";
-import { dailyPostsFor } from "./dailyposts";
+import { dailyPostsFor, preloadGenerated } from "./dailyposts";
 import { log } from "./log";
 import * as meta from "./meta";
 import { notify } from "./notify";
@@ -42,6 +42,7 @@ export async function scheduleTextPosts(now: Date = new Date()): Promise<string[
   if (!settings?.autoEnabled) return ["Bài chữ: chế độ tự động đang TẮT"];
   const today = ictParts(now);
   const tomorrow = ictParts(new Date(now.getTime() + 86400000));
+  await preloadGenerated([today.date, tomorrow.date]);
   for (const ch of ["sk", "ktd"] as ChannelId[]) {
     const dates = [today, tomorrow].filter((d) => d.date >= TEXTPOSTS_FROM && dailyPostsFor(d.date, ch).length);
     if (!dates.length) continue;

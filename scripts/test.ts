@@ -465,6 +465,21 @@ async function main() {
     t("Bài chữ: chọn phông theo tên màu, mã số, hoặc xoay vòng", presetFor("purple", 0, 1) === BG_PRESETS.purple && presetFor("123456789", 0, 1) === "123456789" && presetFor(undefined, 5, 2) === BG_PRESETS.red);
   }
 
+
+  // ── Tự soạn bài chữ hằng ngày ──
+  {
+    const { ensureDay } = await import("../lib/autoposts");
+    const { dailyPostsFor } = await import("../lib/dailyposts");
+    const { getStore } = await import("../lib/store");
+    const r1 = await ensureDay("2027-03-01");
+    t("Tự soạn: tạo đủ 6 bài Sống Khỏe + 3 bài Khoẻ Trẻ Đẹp", dailyPostsFor("2027-03-01", "sk").length === 6 && dailyPostsFor("2027-03-01", "ktd").length === 3, r1);
+    t("Tự soạn: lưu vào Redis/kho", ((await getStore().get<unknown[]>("gp:sk:2027-03-01")) ?? []).length === 6);
+    const r2 = await ensureDay("2027-03-01");
+    t("Tự soạn: chạy lại không soạn lại", /đã có bài/.test(r2), r2);
+    const r3 = await ensureDay("2026-12-31");
+    t("Tự soạn: ngày đã có bài trong file thì bỏ qua", /đã có bài/.test(r3), r3);
+  }
+
   console.log(`\n${pass} PASS / ${failN} FAIL`);
   process.exit(failN ? 1 : 0);
 }

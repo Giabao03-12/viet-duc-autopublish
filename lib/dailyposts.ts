@@ -36,7 +36,21 @@ export function composeComment(text: string): string {
   return PRODUCT_NAMES().some((n) => n && f.includes(n)) ? `${text}\n\n${BRAND.productDisclaimer}` : text;
 }
 
-export function dailyPostsFor(date: string, ch: ChannelId = "sk"): DailyPost[] { return FILES[ch][date] ?? []; }
+/** Bài do bộ soạn tự động tạo (lưu trong Redis), nạp vào bộ nhớ trước khi dùng. File trong content/ luôn được ưu tiên. */
+const GEN = new Map<string, DailyPost[]>();
+export const genKey = (ch: ChannelId, date: string) => `gp:${ch}:${date}`;
+export function dailyPostsFor(date: string, ch: ChannelId = "sk"): DailyPost[] { return FILES[ch][date] ?? GEN.get(genKey(ch, date)) ?? []; }
+export async function preloadGenerated(dates: string[]): Promise<void> {
+  const store = getStore();
+  for (const ch of ["sk", "ktd"] as ChannelId[]) {
+    for (const d of dates) {
+      if (FILES[ch][d]) continue;
+      const v = await store.get<DailyPost[]>(genKey(ch, d));
+      if (v?.length) GEN.set(genKey(ch, d), v);
+    }
+  }
+}
+export function setGenerated(ch: ChannelId, date: string, posts: DailyPost[]) { GEN.set(genKey(ch, date), posts); }
 
 async function postComments(ch: ChannelId, date: string, n: number, postId: string, p: DailyPost, from: number): Promise<number> {
   const store = getStore();
@@ -77,6 +91,7 @@ async function adoptManual(ch: ChannelId, date: string, n: number, p: DailyPost)
 export async function resumeDailyComments(date: string, ch: ChannelId = "sk"): Promise<string[]> {
   const out: string[] = [];
   const store = getStore();
+  await preloadGenerated([date]);
   const list = dailyPostsFor(date, ch);
   for (let n = 1; n <= list.length; n++) {
     let rec = await store.get<Rec>(recKey(ch, date, n));
@@ -91,6 +106,7 @@ export async function resumeDailyComments(date: string, ch: ChannelId = "sk"): P
 
 export async function runDailyPost(n: number, now: Date = new Date(), ch: ChannelId = "sk"): Promise<{ status: string; detail?: string }> {
   const date = ictParts(now).date;
+  await preloadGenerated([date]);
   const p = dailyPostsFor(date, ch)[n - 1];
   if (!p) return { status: "no-content", detail: `Chưa có nội dung bài ${n} ngày ${date}` };
   const store = getStore();
