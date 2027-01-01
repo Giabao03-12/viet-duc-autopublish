@@ -348,5 +348,75 @@
         "Anh chị có bí quyết giữ vẻ tươi tắn nào không? Chia sẻ cho Việt Đức nhé."
       ]
     }
+  ],
+  "2027-01-01": [
+    {
+      "message": "Đầu năm mới, rửa mặt nhẹ nhàng và dưỡng ẩm đều đặn là bước chăm sóc da đơn giản 👇",
+      "manual": true,
+      "comments": [
+        "Bắt đầu năm mới bằng thói quen chăm da nhẹ nhàng, đều đặn.",
+        "Anh chị rửa mặt bằng nước ấm vừa phải, thấm khô bằng khăn mềm.",
+        "Thoa kem dưỡng ẩm phù hợp với loại da của mình.",
+        "Nhớ thoa kem chống nắng khi ra ngoài.",
+        "Năm mới anh chị muốn chăm da thế nào? Chia sẻ cho Việt Đức nhé."
+      ]
+    },
+    {
+      "message": "Uống đủ nước trong ngày đầu năm giúp anh chị cảm thấy dễ chịu và làn da trông tươi tắn hơn 👇",
+      "manual": true,
+      "comments": [
+        "Nước là thói quen đơn giản mà nhiều chị em duy trì mỗi ngày.",
+        "Anh chị nên uống rải rác trong ngày, không uống quá nhiều một lúc.",
+        "Đặt sẵn chai nước ở bàn làm việc để dễ nhớ.",
+        "Có thể uống nước ấm vào những ngày trời lạnh.",
+        "Mỗi ngày anh chị uống khoảng mấy cốc nước? Bình luận cho Việt Đức nhé."
+      ]
+    },
+    {
+      "message": "Ngủ đủ giấc sau kỳ nghỉ lễ là cách chăm sóc nhan sắc nhẹ nhàng mà không tốn kém 👇",
+      "manual": true,
+      "comments": [
+        "Giấc ngủ đều đặn giúp gương mặt trông tươi tắn hơn mỗi sáng.",
+        "Anh chị cố gắng đi ngủ và thức dậy đúng giờ sau những ngày nghỉ.",
+        "Tránh dùng điện thoại quá khuya.",
+        "Kết hợp ăn uống cân đối và vận động nhẹ.",
+        "Anh chị thường ngủ lúc mấy giờ? Chia sẻ cho Việt Đức nhé."
+      ]
+    }
+  ],
+  "2027-01-02": [
+    {
+      "message": "Thoa kem dưỡng ẩm cho da tay sau khi rửa tay giúp đôi tay mềm mại hơn trong ngày lạnh 👇",
+      "manual": true,
+      "comments": [
+        "Trời lạnh, da tay dễ khô nếu rửa tay nhiều lần.",
+        "Anh chị thoa một lớp kem mỏng sau mỗi lần rửa tay, nhất là buổi tối.",
+        "Chọn sản phẩm phù hợp, thử một vùng nhỏ trước.",
+        "Mang găng tay khi ra ngoài trời lạnh.",
+        "Anh chị chăm sóc đôi tay như thế nào? Chia sẻ cho Việt Đức nhé."
+      ]
+    },
+    {
+      "message": "Tẩy trang sạch nhẹ nhàng trước khi đi ngủ là bước chăm da đơn giản mà anh chị đừng bỏ qua 👇",
+      "manual": true,
+      "comments": [
+        "Làm sạch da buổi tối giúp da thoải mái và sẵn sàng nghỉ ngơi.",
+        "Anh chị massage nhẹ bằng đầu ngón tay, không chà xát mạnh.",
+        "Rửa lại mặt với nước ấm vừa phải, thấm khô.",
+        "Sau đó dưỡng ẩm nhẹ nhàng.",
+        "Anh chị thường tẩy trang bằng cách nào? Bình luận cho Việt Đức nhé."
+      ]
+    },
+    {
+      "message": "Thêm nhiều rau củ nhiều màu sắc vào bữa ăn là cách nhẹ nhàng làm bữa cơm thêm phong phú 👇",
+      "manual": true,
+      "comments": [
+        "Bữa ăn nhiều màu sắc thường hấp dẫn và cân đối hơn.",
+        "Anh chị có thể kết hợp rau xanh, cà rốt, bí đỏ, củ cải trong các món.",
+        "Rửa sạch và nấu vừa chín để giữ vị ngon.",
+        "Ăn uống đủ chất, uống đủ nước mỗi ngày.",
+        "Anh chị thích ăn loại rau củ nào? Chia sẻ cho Việt Đức nhé."
+      ]
+    }
   ]
 }
